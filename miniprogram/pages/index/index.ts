@@ -3,6 +3,7 @@ import { getTrustedNow, nowTrustedSync } from '../../services/clock';
 import { quoteAttribution, quoteOfDay, syncCloudQuotes } from '../../services/daily';
 import { moodMeta } from '../../services/meta';
 import { daysUntilUnlock, getCapsuleState, noteRepo } from '../../services/noteRepo';
+import { DEFAULT_AVATAR, getAvatar } from '../../services/profile';
 import { promptOfDay, randomPrompt, syncCloudPrompts } from '../../services/prompts';
 import { CapsuleState, Note } from '../../services/types';
 import { getSolarTerm } from '../../utils/solarTerm';
@@ -59,6 +60,7 @@ function toVM(n: Note, now: number): NoteVM {
 
 Page({
   data: {
+    avatarUrl: DEFAULT_AVATAR,
     greeting: '',
     todayText: '',
     termName: '',
@@ -152,6 +154,7 @@ Page({
       : null;
 
     this.setData({
+      avatarUrl: getAvatar(),
       greeting: greeting(now),
       todayText: `${now.getMonth() + 1}月${now.getDate()}日 · ${weekday(now.getTime())}`,
       total: allNotes.length,
@@ -217,6 +220,12 @@ Page({
 
   onMine() {
     wx.navigateTo({ url: '/pages/mine/mine' });
+  },
+
+  onAvatarError() {
+    if (this.data.avatarUrl !== DEFAULT_AVATAR) {
+      this.setData({ avatarUrl: DEFAULT_AVATAR });
+    }
   },
 
   /** 只分享品牌首页，不携带任何用户内容 */

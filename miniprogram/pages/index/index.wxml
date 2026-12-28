@@ -6,7 +6,7 @@
     </view>
     <view class="row header-actions">
       <view class="cal-pill small" hover-class="btn-hover" bindtap="onCalendar">心情日历</view>
-      <image class="avatar" src="/assets/logo.png" mode="aspectFill" bindtap="onMine" />
+      <image class="avatar" src="{{avatarUrl}}" mode="aspectFill" bindtap="onMine" binderror="onAvatarError" />
     </view>
   </view>
 

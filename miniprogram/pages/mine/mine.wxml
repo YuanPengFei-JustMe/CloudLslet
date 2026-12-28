@@ -1,6 +1,21 @@
 <view class="container">
   <view class="card hero">
-    <image class="logo" src="/assets/logo.png" mode="aspectFill" />
+    <view class="avatar-wrap" hover-class="btn-hover" bindtap="onTapAvatar">
+      <image
+        class="logo"
+        src="{{avatarUrl}}"
+        mode="aspectFill"
+        binderror="onAvatarError"
+      />
+      <view class="avatar-badge">
+        <view class="cam-icon">
+          <view class="cam-top"></view>
+          <view class="cam-body">
+            <view class="cam-lens"></view>
+          </view>
+        </view>
+      </view>
+    </view>
     <view class="brand serif">{{brandName}}</view>
     <view class="small muted">{{slogan}}</view>
     <view class="stats row">
@@ -47,6 +62,40 @@
       <text>关于云屿小笺</text>
       <text class="small faint">v1.0.0 →</text>
     </view>
+  </view>
+</view>
+
+<view
+  wx:if="{{showAvatarSheet}}"
+  class="avatar-mask"
+  catchtouchmove="noop"
+  bindtap="onCloseAvatarSheet"
+>
+  <view class="avatar-sheet" catchtap="noop">
+    <view class="sheet-head small muted">更换头像</view>
+    <button
+      class="reset sheet-item"
+      hover-class="btn-hover"
+      open-type="chooseAvatar"
+      bindchooseavatar="onChooseWechatAvatar"
+    >
+      <view class="sheet-item-title">使用微信头像</view>
+      <view class="small faint">一键获取当前微信头像</view>
+    </button>
+    <view class="sheet-item" hover-class="btn-hover" bindtap="onUploadAvatar">
+      <view class="sheet-item-title">从相册或拍照上传</view>
+      <view class="small faint">自主选择图片并裁切</view>
+    </view>
+    <view
+      wx:if="{{isCustomAvatar}}"
+      class="sheet-item"
+      hover-class="btn-hover"
+      bindtap="onResetAvatar"
+    >
+      <view class="sheet-item-title muted">恢复默认头像</view>
+    </view>
+    <view class="sheet-gap"></view>
+    <view class="sheet-cancel" hover-class="btn-hover" bindtap="onCloseAvatarSheet">取消</view>
   </view>
 </view>
 

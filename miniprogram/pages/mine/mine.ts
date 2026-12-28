@@ -2,8 +2,39 @@ import { BRAND } from '../../config';
 import { nowTrustedSync } from '../../services/clock';
 import { moodMeta, weatherMeta } from '../../services/meta';
 import { getCapsuleState, noteRepo } from '../../services/noteRepo';
+import { DEFAULT_AVATAR, getAvatar, resetAvatar, saveAvatar } from '../../services/profile';
 import { Note, NoteStats } from '../../services/types';
 import { formatDate, formatTime } from '../../utils/util';
+
+function cropSquareImage(src: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const api = wx as unknown as {
+      cropImage?: (opts: {
+        src: string;
+        cropScale: string;
+        success?: (res: { tempFilePath: string }) => void;
+        fail?: (err: { errMsg?: string }) => void;
+      }) => void;
+    };
+    if (typeof api.cropImage !== 'function') {
+      resolve(src);
+      return;
+    }
+    api.cropImage({
+      src,
+      cropScale: '1:1',
+      success: (res) => resolve(res.tempFilePath || src),
+      fail: (err) => {
+        const msg = (err && err.errMsg) || '';
+        if (msg.indexOf('cancel') >= 0) {
+          resolve(null);
+          return;
+        }
+        resolve(src);
+      },
+    });
+  });
+}
 
 function formatNotesForExport(notes: Note[]): string {
   const now = nowTrustedSync();
@@ -39,6 +70,9 @@ Page({
   data: {
     brandName: BRAND.name,
     slogan: BRAND.slogan,
+    avatarUrl: DEFAULT_AVATAR,
+    isCustomAvatar: false,
+    showAvatarSheet: false,
     stats: { count: 0, chars: 0, days: 0 } as NoteStats,
   },
 
@@ -47,7 +81,85 @@ Page({
   },
 
   refresh() {
-    this.setData({ stats: noteRepo.stats() });
+    const avatarUrl = getAvatar();
+    this.setData({
+      stats: noteRepo.stats(),
+      avatarUrl,
+      isCustomAvatar: avatarUrl !== DEFAULT_AVATAR,
+    });
+  },
+
+  noop() {
+    /* 阻止蒙层穿透 */
+  },
+
+  onTapAvatar() {
+    this.setData({ showAvatarSheet: true });
+  },
+
+  onCloseAvatarSheet() {
+    this.setData({ showAvatarSheet: false });
+  },
+
+  onAvatarError() {
+    if (this.data.avatarUrl !== DEFAULT_AVATAR) {
+      this.setData({ avatarUrl: DEFAULT_AVATAR, isCustomAvatar: false });
+    }
+  },
+
+  async applyAvatar(sourcePath: string) {
+    wx.showLoading({ title: '正在更新头像', mask: true });
+    try {
+      const saved = await saveAvatar(sourcePath);
+      wx.hideLoading();
+      this.setData({
+        avatarUrl: saved,
+        isCustomAvatar: saved !== DEFAULT_AVATAR,
+      });
+      wx.showToast({ title: '头像已更新', icon: 'success' });
+    } catch (e) {
+      wx.hideLoading();
+      console.warn('[avatar] save failed', e);
+      wx.showToast({ title: '头像更新失败，请重试', icon: 'none' });
+    }
+  },
+
+  async onChooseWechatAvatar(e: WechatMiniprogram.CustomEvent<{ avatarUrl?: string }>) {
+    this.setData({ showAvatarSheet: false });
+    const avatarUrl = e.detail && e.detail.avatarUrl ? e.detail.avatarUrl : '';
+    if (!avatarUrl) return;
+    await this.applyAvatar(avatarUrl);
+  },
+
+  onUploadAvatar() {
+    this.setData({ showAvatarSheet: false });
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      sizeType: ['compressed'],
+      success: async (res) => {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (!file || !file.tempFilePath) return;
+        const cropped = await cropSquareImage(file.tempFilePath);
+        if (!cropped) return;
+        await this.applyAvatar(cropped);
+      },
+      fail: (err) => {
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+        console.warn('[avatar] chooseMedia failed', err);
+      },
+    });
+  },
+
+  onResetAvatar() {
+    const avatarUrl = resetAvatar();
+    this.setData({
+      avatarUrl,
+      isCustomAvatar: false,
+      showAvatarSheet: false,
+    });
+    wx.showToast({ title: '已恢复默认头像', icon: 'success' });
   },
 
   onExportAll() {
