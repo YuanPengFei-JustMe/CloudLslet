@@ -1,0 +1,23 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/edit/edit",
+    "pages/detail/detail",
+    "pages/studio/studio",
+    "pages/calendar/calendar",
+    "pages/mine/mine"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#F6F2EA",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "云屿小笺",
+    "backgroundColor": "#F6F2EA",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/index"
+  }
+}

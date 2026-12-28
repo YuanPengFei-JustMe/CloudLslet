@@ -1,0 +1,13 @@
+{
+  "name": "yunyu-xiaojian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "云屿小笺 - 微信小程序（原生 + TypeScript）",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^4.0.0",
+    "typescript": "^5.4.0"
+  }
+}

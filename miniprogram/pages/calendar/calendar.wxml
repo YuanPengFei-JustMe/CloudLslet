@@ -1,0 +1,72 @@
+<view class="container">
+  <view class="card cal-card">
+    <view class="cal-head row between">
+      <view class="nav-btn" hover-class="btn-hover" bindtap="onPrevMonth">‹</view>
+      <view class="cal-title-wrap row">
+        <text class="cal-title serif">{{year}}年{{month}}月</text>
+        <text wx:if="{{!isCurrentMonth}}" class="today-pill small mist" bindtap="onToday">回本月</text>
+      </view>
+      <view class="nav-btn" hover-class="btn-hover" bindtap="onNextMonth">›</view>
+    </view>
+
+    <view class="week-row">
+      <view wx:for="{{weekHeads}}" wx:key="*this" class="week-cell small faint">{{item}}</view>
+    </view>
+
+    <view class="days-grid">
+      <block wx:for="{{cells}}" wx:key="key">
+        <view wx:if="{{item.empty}}" class="day-cell empty-cell"></view>
+        <view
+          wx:else
+          class="day-cell {{selectedKey === item.key ? 'selected' : ''}} {{item.isToday ? 'today' : ''}}"
+          bindtap="onSelectDay"
+          data-key="{{item.key}}"
+        >
+          <view
+            class="day-circle {{item.hasNote ? 'filled' : ''}}"
+            style="{{item.hasNote ? 'background:' + item.color : ''}}"
+          >
+            <text class="day-num">{{item.day}}</text>
+          </view>
+          <view wx:if="{{item.count > 1}}" class="multi-dot"></view>
+        </view>
+      </block>
+    </view>
+
+    <view class="cal-foot">
+      <view class="small faint">本月共记 {{monthNoteCount}} 篇小笺</view>
+      <view wx:if="{{monthMoodStats.length}}" class="row wrap legend">
+        <view wx:for="{{monthMoodStats}}" wx:key="key" class="legend-item row">
+          <view class="mood-dot" style="background: {{item.color}}"></view>
+          <text class="small muted">{{item.label}} {{item.count}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-title">{{selectedLabel}}</view>
+
+  <view wx:if="{{!selectedNotes.length}}" class="card day-empty">
+    <view class="small muted">这一天岛上很安静，没有留下小笺。</view>
+  </view>
+
+  <view
+    wx:for="{{selectedNotes}}"
+    wx:key="id"
+    class="card day-note {{item.capsuleState === 'sealed' || item.capsuleState === 'ready' ? 'capsule-row' : ''}}"
+    hover-class="btn-hover"
+    bindtap="onOpenNote"
+    data-id="{{item.id}}"
+  >
+    <view class="row between note-meta">
+      <text class="small faint">{{item.time}}</text>
+      <view wx:if="{{item.capsuleState === 'sealed'}}" class="small seal-tag">火漆封印 · 剩 {{item.remainDays}} 天</view>
+      <view wx:elif="{{item.capsuleState === 'ready'}}" class="small seal-tag">今日可拆封</view>
+      <view wx:elif="{{item.moodLabel}}" class="row">
+        <view class="mood-dot" style="background: {{item.moodColor}}"></view>
+        <text class="small muted">{{item.moodLabel}}</text>
+      </view>
+    </view>
+    <view class="serif note-excerpt">{{item.excerpt}}</view>
+  </view>
+</view>

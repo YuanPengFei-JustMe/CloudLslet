@@ -1,0 +1,13 @@
+{
+  "name": "contentCheck",
+  "version": "1.0.0",
+  "description": "云屿小笺 - 文本内容安全检测（msgSecCheck v2）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "sax": "1.4.1"
+  },
+  "overrides": {
+    "sax": "1.4.1"
+  }
+}

@@ -1,0 +1,160 @@
+import { CapsuleState, Note, NoteDraft, NoteStats } from './types';
+import { persistImages, removeAllFiles, removeFiles } from './media';
+import { dayKey, uid } from '../utils/util';
+
+/**
+ * 本地小笺仓库（Local-first）
+ * - 每条小笺单独一个 key：单个 key 上限 1MB，总量上限 10MB
+ * - 索引 key 只存 id 列表
+ * 以后接入云同步时，实现同样接口的 CloudRepo 即可。
+ */
+const INDEX_KEY = 'yx:index:v1';
+const NOTE_PREFIX = 'yx:note:';
+
+function readIndex(): string[] {
+  const ids = wx.getStorageSync(INDEX_KEY);
+  return Array.isArray(ids) ? (ids as string[]) : [];
+}
+
+function writeIndex(ids: string[]): void {
+  wx.setStorageSync(INDEX_KEY, ids);
+}
+
+function readNote(id: string): Note | null {
+  const n = wx.getStorageSync(NOTE_PREFIX + id);
+  return n && typeof n === 'object' ? (n as Note) : null;
+}
+
+function writeNote(note: Note): void {
+  try {
+    wx.setStorageSync(NOTE_PREFIX + note.id, note);
+  } catch (e) {
+    throw new Error('本地空间不足，请先导出并清理部分小笺');
+  }
+}
+
+export function getCapsuleState(note: Note, now = Date.now()): CapsuleState {
+  if (note.kind !== 'capsule') return 'none';
+  if (note.openedAt) return 'opened';
+  if (note.unlockAt && now < note.unlockAt) return 'sealed';
+  return 'ready';
+}
+
+export function daysUntilUnlock(note: Note, now = Date.now()): number {
+  if (!note.unlockAt || now >= note.unlockAt) return 0;
+  return Math.max(1, Math.ceil((note.unlockAt - now) / 86400000));
+}
+
+export const noteRepo = {
+  list(): Note[] {
+    return readIndex()
+      .map(readNote)
+      .filter((n): n is Note => !!n)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  },
+
+  get(id: string): Note | null {
+    return readNote(id);
+  },
+
+  save(draft: NoteDraft): Note {
+    const now = Date.now();
+    const existing = draft.id ? readNote(draft.id) : null;
+    const id = existing ? existing.id : uid();
+
+    const images = persistImages(draft.images, id);
+    if (existing) {
+      removeFiles(existing.images.filter((p) => images.indexOf(p) < 0));
+    }
+
+    const kind = existing ? existing.kind : draft.kind || 'note';
+    const unlockAt = existing
+      ? existing.unlockAt
+      : kind === 'capsule'
+        ? draft.unlockAt
+        : undefined;
+
+    const note: Note = {
+      id,
+      content: draft.content,
+      images,
+      mood: draft.mood,
+      weather: draft.weather,
+      tags: draft.tags,
+      prompt: draft.prompt,
+      kind,
+      unlockAt,
+      openedAt: existing ? existing.openedAt : undefined,
+      createdAt: existing ? existing.createdAt : now,
+      updatedAt: now,
+    };
+    writeNote(note);
+
+    if (!existing) {
+      const ids = readIndex();
+      ids.push(id);
+      writeIndex(ids);
+    }
+    return note;
+  },
+
+  /** 拆封已到期的时间胶囊 */
+  openCapsule(id: string, now = Date.now()): Note | null {
+    const note = readNote(id);
+    if (!note || note.kind !== 'capsule') return null;
+    if (note.unlockAt && now < note.unlockAt) return null;
+    if (!note.openedAt) {
+      note.openedAt = now;
+      note.updatedAt = now;
+      writeNote(note);
+    }
+    return note;
+  },
+
+  remove(id: string): void {
+    const note = readNote(id);
+    if (note) removeFiles(note.images);
+    wx.removeStorageSync(NOTE_PREFIX + id);
+    writeIndex(readIndex().filter((x) => x !== id));
+  },
+
+  clearAll(): void {
+    readIndex().forEach((id) => wx.removeStorageSync(NOTE_PREFIX + id));
+    wx.removeStorageSync(INDEX_KEY);
+    removeAllFiles();
+  },
+
+  stats(notes: Note[] = noteRepo.list()): NoteStats {
+    const days = new Set(notes.map((n) => dayKey(n.createdAt)));
+    return {
+      count: notes.length,
+      chars: notes.reduce((s, n) => s + n.content.replace(/\s/g, '').length, 0),
+      days: days.size,
+    };
+  },
+
+  /** 全部已使用的标签（按出现频次降序） */
+  allTags(notes: Note[] = noteRepo.list()): string[] {
+    const counts: Record<string, number> = {};
+    notes.forEach((n) => {
+      n.tags.forEach((t) => {
+        counts[t] = (counts[t] || 0) + 1;
+      });
+    });
+    return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  },
+
+  /** 那年今日：往年同月同日写下的小笺（跳过未拆封的胶囊以免剧透） */
+  onThisDay(notes: Note[] = noteRepo.list(), now = new Date()): Note[] {
+    const m = now.getMonth();
+    const d = now.getDate();
+    const y = now.getFullYear();
+    const ts = now.getTime();
+    return notes.filter((n) => {
+      const state = getCapsuleState(n, ts);
+      if (state === 'sealed' || state === 'ready') return false;
+      const t = new Date(n.createdAt);
+      return t.getMonth() === m && t.getDate() === d && t.getFullYear() < y;
+    });
+  },
+};

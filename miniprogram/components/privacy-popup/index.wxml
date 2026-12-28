@@ -1,0 +1,19 @@
+<view wx:if="{{show}}" class="mask" catchtouchmove="noop">
+  <view class="sheet">
+    <view class="title serif">登岛之前</view>
+    <view class="desc">
+      为了让你能给小笺配图、把信笺保存到相册，云屿需要在你同意后使用相应能力。你写下的文字只保存在本机，不会被他人看到。
+    </view>
+    <view class="link" bindtap="onOpenContract">阅读《云屿小笺隐私保护指引》</view>
+    <view class="actions">
+      <button class="reset btn ghost half" hover-class="btn-hover" bindtap="onDisagree">暂不</button>
+      <button
+        id="{{agreeId}}"
+        class="reset btn half"
+        hover-class="btn-hover"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgree"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

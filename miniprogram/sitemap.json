@@ -1,0 +1,7 @@
+{
+  "desc": "仅允许首页被微信索引，个人小笺等私密页面不对外收录",
+  "rules": [
+    { "action": "allow", "page": "pages/index/index" },
+    { "action": "disallow", "page": "*" }
+  ]
+}

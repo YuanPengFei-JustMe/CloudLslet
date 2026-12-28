@@ -1,0 +1,47 @@
+.mask {
+  position: fixed;
+  inset: 0;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+  background: rgba(30, 36, 40, 0.38);
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet {
+  width: 100%;
+  background: #FCFBF8;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 48rpx 48rpx calc(40rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.title {
+  font-size: 40rpx;
+  letter-spacing: 6rpx;
+  margin-bottom: 24rpx;
+}
+
+.desc {
+  font-size: 28rpx;
+  color: #6B7176;
+  line-height: 1.8;
+}
+
+.link {
+  margin: 24rpx 0 48rpx;
+  font-size: 28rpx;
+  color: #7C9DB2;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.half {
+  width: 300rpx;
+}

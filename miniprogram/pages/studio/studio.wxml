@@ -1,0 +1,137 @@
+<view class="container">
+  <view class="stage">
+    <view class="canvas-frame">
+      <canvas
+        type="2d"
+        id="card-canvas"
+        style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+      />
+    </view>
+    <view wx:if="{{truncated}}" class="small faint tip">文字较长，已自动收尾以保证清晰导出</view>
+  </view>
+
+  <view class="card panel">
+    <view class="row between field" bindtap="onToggleEditText">
+      <text>信笺文字</text>
+      <text class="small mist">{{editTextOpen ? '收起' : '修改文案'}}</text>
+    </view>
+    <view wx:if="{{editTextOpen}}" class="text-editor-wrap">
+      <textarea
+        class="studio-textarea serif"
+        placeholder="输入或粘贴一段想制成信笺的文字"
+        placeholder-class="ph"
+        value="{{text}}"
+        maxlength="{{maxLen}}"
+        auto-height
+        show-confirm-bar="{{false}}"
+        bindinput="onTextInput"
+      />
+    </view>
+    <view class="row between field">
+      <view class="row photo-label" bindtap="onChoosePhoto">
+        <text>信笺配图</text>
+        <text class="small mist photo-action">{{photoPath ? '更换图片' : '选一张图'}}</text>
+      </view>
+      <switch wx:if="{{photoPath}}" checked="{{includePhoto}}" color="#7C9DB2" bindchange="onTogglePhoto" />
+    </view>
+  </view>
+
+  <view class="section-title">选择信纸</view>
+  <view class="card">
+    <view class="tpl-row">
+      <view
+        wx:for="{{templates}}"
+        wx:key="id"
+        class="tpl-item {{templateId === item.id ? 'active' : ''}}"
+        bindtap="onPickTemplate"
+        data-id="{{item.id}}"
+      >
+        <view class="swatch" style="background: {{item.swatch}}"></view>
+        <text class="small">{{item.name}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-title">字号与行距</view>
+  <view class="card">
+    <view class="row between field">
+      <text>字号</text>
+      <view class="seg row">
+        <view
+          wx:for="{{fontSizes}}"
+          wx:key="value"
+          class="seg-item {{fontSize === item.value ? 'active' : ''}}"
+          bindtap="onPickFontSize"
+          data-value="{{item.value}}"
+        >{{item.label}}</view>
+      </view>
+    </view>
+    <view class="row between field">
+      <text>行距</text>
+      <view class="seg row">
+        <view
+          wx:for="{{lineHeights}}"
+          wx:key="value"
+          class="seg-item {{lineHeight === item.value ? 'active' : ''}}"
+          bindtap="onPickLineHeight"
+          data-value="{{item.value}}"
+        >{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-title">落款与私印</view>
+  <view class="card">
+    <view class="row between field">
+      <text>落款</text>
+      <input
+        class="input"
+        placeholder="选填，如：小岛来信"
+        placeholder-class="ph"
+        maxlength="16"
+        value="{{signature}}"
+        bindinput="onSignatureInput"
+      />
+    </view>
+    <view class="row between field">
+      <text>显示日期</text>
+      <switch checked="{{showDate}}" color="#7C9DB2" bindchange="onToggleDate" />
+    </view>
+    <view class="row between field">
+      <text>私印文字</text>
+      <input
+        class="input"
+        placeholder="1~4字，留空不盖印"
+        placeholder-class="ph"
+        maxlength="4"
+        value="{{sealText}}"
+        bindinput="onSealTextInput"
+      />
+    </view>
+    <view class="row between field">
+      <text>印章样式</text>
+      <view class="seg row">
+        <view
+          class="seg-item {{sealStyle === 'bai' ? 'active' : ''}}"
+          bindtap="onPickSealStyle"
+          data-style="bai"
+        >白文</view>
+        <view
+          class="seg-item {{sealStyle === 'zhu' ? 'active' : ''}}"
+          bindtap="onPickSealStyle"
+          data-style="zhu"
+        >朱文</view>
+      </view>
+    </view>
+    <view class="row between field">
+      <text>底部水印</text>
+      <switch checked="{{watermark}}" color="#7C9DB2" bindchange="onToggleWatermark" />
+    </view>
+  </view>
+</view>
+
+<view class="bottom-bar">
+  <view class="btn" hover-class="btn-hover" bindtap="onExport">{{exporting ? '正在生成…' : '保存到相册'}}</view>
+</view>
+
+<privacy-popup />

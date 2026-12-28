@@ -1,0 +1,147 @@
+.paper {
+  padding: 40rpx 36rpx;
+}
+
+.meta {
+  padding-bottom: 28rpx;
+  border-bottom: 1rpx solid var(--line);
+  margin-bottom: 32rpx;
+}
+
+.date {
+  font-size: 32rpx;
+  letter-spacing: 2rpx;
+}
+
+.mood-pill {
+  padding: 6rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--paper);
+}
+
+.prompt-box {
+  margin-bottom: 28rpx;
+  padding-left: 20rpx;
+  border-left: 4rpx solid var(--sky);
+}
+
+.prompt-q {
+  margin-top: 6rpx;
+  font-size: 28rpx;
+  color: var(--ink-soft);
+}
+
+.content {
+  display: block;
+  font-size: 32rpx;
+  line-height: 2;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.gallery {
+  margin-top: 32rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.gallery .photo {
+  width: 190rpx;
+  height: 190rpx;
+  border-radius: 16rpx;
+}
+
+.gallery.single .photo {
+  width: 100%;
+  height: auto;
+  border-radius: 20rpx;
+}
+
+.tags {
+  margin-top: 36rpx;
+  margin-bottom: -12rpx;
+}
+
+.delete-wrap {
+  margin-top: 40rpx;
+  text-align: center;
+}
+
+.danger-link {
+  color: var(--seal);
+  opacity: 0.8;
+  padding: 12rpx 24rpx;
+}
+
+.envelope {
+  padding: 64rpx 40rpx 56rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(180deg, #FBF8F1 0%, #F2EBDD 100%);
+  border: 2rpx solid rgba(181, 71, 58, 0.14);
+}
+
+.envelope-top {
+  letter-spacing: 4rpx;
+  margin-bottom: 48rpx;
+}
+
+.wax-seal {
+  width: 168rpx;
+  height: 168rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #C85A4C 0%, #A93E32 72%, #8F3228 100%);
+  color: #F9EFE2;
+  font-size: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 32rpx rgba(181, 71, 58, 0.32), inset 0 0 0 10rpx rgba(255, 240, 224, 0.18);
+  margin-bottom: 44rpx;
+}
+
+.wax-seal.ready {
+  box-shadow: 0 14rpx 40rpx rgba(181, 71, 58, 0.45), 0 0 0 14rpx rgba(181, 71, 58, 0.12);
+}
+
+.seal-status {
+  width: 100%;
+}
+
+.seal-title {
+  font-size: 38rpx;
+  letter-spacing: 6rpx;
+  margin-bottom: 16rpx;
+}
+
+.countdown {
+  font-size: 34rpx;
+  color: var(--seal);
+  margin-bottom: 24rpx;
+  letter-spacing: 2rpx;
+}
+
+.seal-meta {
+  margin-top: 8rpx;
+}
+
+.seal-quote {
+  margin-top: 40rpx;
+  letter-spacing: 2rpx;
+}
+
+.seal-open-btn {
+  margin-top: 48rpx;
+  background: var(--seal);
+}
+
+.capsule-banner {
+  margin: -12rpx 0 28rpx;
+  padding: 14rpx 20rpx;
+  border-radius: 12rpx;
+  background: rgba(181, 71, 58, 0.08);
+  color: var(--seal);
+}

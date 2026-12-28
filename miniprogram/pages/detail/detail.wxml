@@ -1,0 +1,82 @@
+<view wx:if="{{note}}" class="container">
+  <!-- 未到期或待拆封的时间胶囊：火漆封印信封 -->
+  <view wx:if="{{capsuleState === 'sealed' || capsuleState === 'ready'}}" class="card envelope">
+    <view class="envelope-top small faint">云屿慢递 · 寄给未来的自己</view>
+    <view
+      class="wax-seal serif {{capsuleState === 'ready' ? 'ready' : ''}}"
+      hover-class="{{capsuleState === 'ready' ? 'btn-hover' : ''}}"
+      bindtap="{{capsuleState === 'ready' ? 'onOpenCapsule' : ''}}"
+    >
+      {{capsuleState === 'ready' ? '启' : '封'}}
+    </view>
+
+    <view wx:if="{{capsuleState === 'sealed'}}" class="seal-status">
+      <view class="serif seal-title">火漆封印中</view>
+      <view class="countdown serif">还有 {{remainDays}} 天可拆封</view>
+      <view class="small muted seal-meta">封存于 {{dateText}}</view>
+      <view class="small muted seal-meta">将于 {{unlockDateText}} 开启</view>
+      <view class="small faint seal-quote">时间到了，这封信会在岛上等你。</view>
+    </view>
+
+    <view wx:else class="seal-status">
+      <view class="serif seal-title">时间到了，可以拆封了</view>
+      <view class="small muted seal-meta">封存于 {{dateText}}</view>
+      <view class="small muted seal-meta">约定解锁日 · {{unlockDateText}}</view>
+      <view class="btn seal-open-btn" hover-class="btn-hover" bindtap="onOpenCapsule">
+        {{opening ? '正在启封…' : '拆封这封来自过去的信'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 普通小笺或已拆封的胶囊 -->
+  <view wx:else class="card paper">
+    <view wx:if="{{capsuleState === 'opened'}}" class="capsule-banner small">
+      云屿慢递 · 封存于 {{dateText}}，启封于 {{openedDateText}}
+    </view>
+
+    <view class="meta row between">
+      <view>
+        <view class="date serif">{{dateText}}</view>
+        <view class="small faint">{{timeText}}{{weatherLabel ? ' · ' + weatherLabel : ''}}</view>
+      </view>
+      <view wx:if="{{moodLabel}}" class="mood-pill row">
+        <view class="mood-dot" style="background: {{moodColor}}"></view>
+        <text class="small muted">{{moodLabel}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{note.prompt}}" class="prompt-box">
+      <view class="small faint">今日一问</view>
+      <view class="serif prompt-q">{{note.prompt}}</view>
+    </view>
+
+    <text wx:if="{{note.content}}" class="content serif" user-select>{{note.content}}</text>
+
+    <view wx:if="{{note.images.length}}" class="gallery {{note.images.length === 1 ? 'single' : ''}}">
+      <image
+        wx:for="{{note.images}}"
+        wx:key="*this"
+        class="photo"
+        src="{{item}}"
+        mode="{{note.images.length === 1 ? 'widthFix' : 'aspectFill'}}"
+        bindtap="onPreviewImage"
+        data-url="{{item}}"
+      />
+    </view>
+
+    <view wx:if="{{note.tags.length}}" class="row wrap tags">
+      <text wx:for="{{note.tags}}" wx:key="*this" class="chip">#{{item}}</text>
+    </view>
+  </view>
+
+  <view class="delete-wrap">
+    <text class="small danger-link" bindtap="onDelete">
+      {{capsuleState === 'sealed' ? '销毁这封慢递' : '删除这张小笺'}}
+    </text>
+  </view>
+</view>
+
+<view wx:if="{{note && (capsuleState === 'none' || capsuleState === 'opened')}}" class="bottom-bar row between">
+  <view class="btn ghost half" hover-class="btn-hover" bindtap="onEdit">修改</view>
+  <view class="btn half" hover-class="btn-hover" bindtap="onStudio">制成信笺</view>
+</view>

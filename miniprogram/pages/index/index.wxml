@@ -1,0 +1,121 @@
+<view class="container">
+  <view class="header row between">
+    <view>
+      <view class="greet serif">{{greeting}}</view>
+      <view class="small muted">{{todayText}} · {{termName}}</view>
+    </view>
+    <view class="row header-actions">
+      <view class="cal-pill small" hover-class="btn-hover" bindtap="onCalendar">心情日历</view>
+      <image class="avatar" src="/assets/logo.png" mode="aspectFill" bindtap="onMine" />
+    </view>
+  </view>
+
+  <!-- 每日登岛日签（公版古诗词 + 二十四节气） -->
+  <view class="card daily-card">
+    <view class="row between daily-head">
+      <text class="small faint label">每日日签</text>
+      <text class="small term-pill">{{termBadge}}</text>
+    </view>
+    <view class="daily-quote serif">{{quoteText}}</view>
+    <view class="row between daily-meta">
+      <text class="small faint">{{termNote}}</text>
+      <text class="small muted serif">—— {{quoteFrom}}</text>
+    </view>
+    <view class="row between daily-actions">
+      <text class="small muted action-link" bindtap="onCollectQuote">收入我的小笺</text>
+      <text class="small mist action-link" bindtap="onQuoteStudio">制成日签图 →</text>
+    </view>
+  </view>
+
+  <!-- 今日一问 -->
+  <view class="card prompt-card" bindtap="onWritePrompt" hover-class="btn-hover">
+    <view class="small faint label">今日一问</view>
+    <view class="prompt serif">{{prompt}}</view>
+    <view class="row between prompt-foot">
+      <text class="small muted" catchtap="onShufflePrompt">换一个</text>
+      <text class="small mist">写下回答 →</text>
+    </view>
+  </view>
+
+  <!-- 那年今日 -->
+  <view wx:if="{{echo}}" class="card echo" bindtap="onOpen" data-id="{{echo.id}}">
+    <view class="small faint">那年今日 · {{echo.yearsAgo}} 年前的你写道</view>
+    <view class="serif echo-text">{{echo.excerpt}}</view>
+  </view>
+
+  <view class="row between list-head">
+    <view class="section-title">我的小笺 · {{total}}</view>
+    <view class="row quick-links">
+      <text class="small seal-link" bindtap="onWriteCapsule">寄慢递</text>
+      <text class="small faint sep">·</text>
+      <text class="small mist" bindtap="onQuickStudio">摘一段制笺</text>
+    </view>
+  </view>
+
+  <!-- 标签与胶囊筛选 -->
+  <scroll-view wx:if="{{total > 0 && (hasCapsule || allTags.length)}}" scroll-x class="filter-bar" enable-flex>
+    <view class="filter-inner row">
+      <view
+        class="chip {{activeFilter === 'all' ? 'active' : ''}}"
+        bindtap="onPickFilter"
+        data-filter="all"
+      >全部</view>
+      <view
+        wx:if="{{hasCapsule}}"
+        class="chip {{activeFilter === 'capsule' ? 'active' : ''}}"
+        bindtap="onPickFilter"
+        data-filter="capsule"
+      >云屿慢递</view>
+      <view
+        wx:for="{{allTags}}"
+        wx:key="*this"
+        class="chip {{activeFilter === 'tag:' + item ? 'active' : ''}}"
+        bindtap="onPickFilter"
+        data-filter="tag:{{item}}"
+      >#{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{!total}}" class="empty">
+    <view class="serif empty-title">岛上还很安静</view>
+    <view class="small muted">写下第一张小笺吧，它只属于你。</view>
+  </view>
+
+  <view wx:elif="{{!groups.length}}" class="empty">
+    <view class="small muted">这个分类下还没有小笺。</view>
+  </view>
+
+  <block wx:for="{{groups}}" wx:key="month">
+    <view class="month small faint">{{item.month}}</view>
+    <view
+      wx:for="{{item.items}}"
+      wx:for-item="n"
+      wx:key="id"
+      class="card note {{n.capsuleState === 'sealed' || n.capsuleState === 'ready' ? 'note-capsule' : ''}}"
+      hover-class="btn-hover"
+      bindtap="onOpen"
+      data-id="{{n.id}}"
+    >
+      <view class="row note-head">
+        <text class="day serif">{{n.day}}</text>
+        <text class="small faint">{{n.weekday}} {{n.time}}</text>
+        <view wx:if="{{n.capsuleState === 'sealed'}}" class="capsule-pill small">火漆封印 · 剩 {{n.remainDays}} 天</view>
+        <view wx:elif="{{n.capsuleState === 'ready'}}" class="capsule-pill ready small">今日可拆封</view>
+        <view wx:elif="{{n.moodLabel}}" class="mood">
+          <view class="mood-dot" style="background: {{n.moodColor}}"></view>
+          <text class="small muted">{{n.moodLabel}}</text>
+        </view>
+      </view>
+      <view class="row note-body">
+        <view class="excerpt serif {{n.capsuleState === 'sealed' ? 'muted' : ''}}">{{n.excerpt}}</view>
+        <image wx:if="{{n.thumb}}" class="thumb" src="{{n.thumb}}" mode="aspectFill" lazy-load />
+      </view>
+      <view wx:if="{{n.tags.length || n.capsuleState === 'opened'}}" class="row wrap tags">
+        <text wx:if="{{n.capsuleState === 'opened'}}" class="chip opened-chip">慢递已启</text>
+        <text wx:for="{{n.tags}}" wx:for-item="t" wx:key="*this" class="chip">#{{t}}</text>
+      </view>
+    </view>
+  </block>
+</view>
+
+<view class="fab" hover-class="btn-hover" bindtap="onWrite">写一笺</view>

@@ -1,0 +1,13 @@
+{
+  "name": "serverTime",
+  "version": "1.0.0",
+  "description": "云屿小笺 - 获取可信服务器时间戳（用于时间胶囊解锁校验）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "sax": "1.4.1"
+  },
+  "overrides": {
+    "sax": "1.4.1"
+  }
+}
