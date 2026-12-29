@@ -1,19 +1,115 @@
-<view class="container">
+<view class="container studio-container">
+  <!-- 纯 WebView 图片预览：与整页 DOM 同步出现，绝不出现原生画布抢先浮现的错位 -->
   <view class="stage">
-    <view class="canvas-frame">
-      <canvas
-        type="2d"
-        id="card-canvas"
-        style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+    <view
+      class="canvas-frame"
+      style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+      bindtap="onPreviewFull"
+    >
+      <image
+        wx:if="{{previewSrc}}"
+        class="preview-img"
+        src="{{previewSrc}}"
+        mode="aspectFit"
       />
+      <view wx:else class="canvas-skeleton">
+        <view class="skeleton-frame">
+          <text class="small faint serif">正在铺纸…</text>
+        </view>
+      </view>
     </view>
-    <view wx:if="{{truncated}}" class="small faint tip">文字较长，已自动收尾以保证清晰导出</view>
+    <view class="small faint tip">
+      {{truncated ? '文字较长，已自动收尾以保证清晰导出' : '轻点预览图可全屏查看 · 导出 1080px 高清图'}}
+    </view>
   </view>
 
-  <view class="card panel">
-    <view class="row between field" bindtap="onToggleEditText">
-      <text>信笺文字</text>
-      <text class="small mist">{{editTextOpen ? '收起' : '修改文案'}}</text>
+  <!-- 离屏渲染画布（移出视口，仅负责高清绘制与导出） -->
+  <canvas
+    type="2d"
+    id="card-canvas"
+    class="offscreen-canvas"
+    style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+  />
+
+  <!-- 三段式编辑面板：信纸 / 排版 / 落款，减少滚动，方便实时对照预览 -->
+  <view class="tab-bar">
+    <view
+      class="tab-item {{activeTab === 'paper' ? 'active' : ''}}"
+      bindtap="onSwitchTab"
+      data-tab="paper"
+    >信纸</view>
+    <view
+      class="tab-item {{activeTab === 'layout' ? 'active' : ''}}"
+      bindtap="onSwitchTab"
+      data-tab="layout"
+    >排版与文案</view>
+    <view
+      class="tab-item {{activeTab === 'seal' ? 'active' : ''}}"
+      bindtap="onSwitchTab"
+      data-tab="seal"
+    >落款与私印</view>
+  </view>
+
+  <!-- Tab 1: 选择信纸 -->
+  <view wx:if="{{activeTab === 'paper'}}" class="card tpl-card">
+    <view class="tpl-row">
+      <view
+        wx:for="{{templates}}"
+        wx:key="id"
+        class="tpl-item {{templateId === item.id ? 'active' : ''}}"
+        bindtap="onPickTemplate"
+        data-id="{{item.id}}"
+      >
+        <view class="swatch swatch-{{item.id}}" style="background-color: {{item.swatch}}">
+          <view wx:if="{{item.id === 'xuan'}}" class="sw-frame"></view>
+          <view wx:elif="{{item.id === 'grid'}}" class="sw-tape"></view>
+          <view wx:elif="{{item.id === 'night'}}" class="sw-moon"></view>
+          <view wx:elif="{{item.id === 'minimal'}}" class="sw-bar"></view>
+          <view wx:elif="{{item.id === 'solar'}}" class="sw-badge">限定</view>
+          <view wx:elif="{{item.id === 'ticket'}}" class="sw-ticket-line"></view>
+          <view wx:elif="{{item.id === 'polaroid'}}" class="sw-pola-frame"></view>
+        </view>
+        <text class="tpl-name">{{item.name}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- Tab 2: 排版、文案与配图 -->
+  <view wx:if="{{activeTab === 'layout'}}" class="card studio-card">
+    <view class="row between field">
+      <text class="field-label">字号</text>
+      <view class="seg row">
+        <view
+          wx:for="{{fontSizes}}"
+          wx:key="value"
+          class="seg-item {{fontSize === item.value ? 'active' : ''}}"
+          bindtap="onPickFontSize"
+          data-value="{{item.value}}"
+        >{{item.label}}</view>
+      </view>
+    </view>
+    <view class="row between field">
+      <text class="field-label">行距</text>
+      <view class="seg row">
+        <view
+          wx:for="{{lineHeights}}"
+          wx:key="value"
+          class="seg-item {{lineHeight === item.value ? 'active' : ''}}"
+          bindtap="onPickLineHeight"
+          data-value="{{item.value}}"
+        >{{item.label}}</view>
+      </view>
+    </view>
+    <view class="row between field">
+      <view class="row photo-label" bindtap="onChoosePhoto">
+        <text class="field-label">信笺配图</text>
+        <text class="small mist photo-action">{{photoPath ? '更换图片' : '选一张图'}}</text>
+      </view>
+      <switch wx:if="{{photoPath}}" class="mini-switch" checked="{{includePhoto}}" color="#7C9DB2" bindchange="onTogglePhoto" />
+    </view>
+    <view class="row between field {{editTextOpen ? 'no-border' : ''}}" bindtap="onToggleEditText">
+      <text class="field-label">信笺文案</text>
+      <text class="small mist">{{editTextOpen ? '收起' : '编辑文字'}}</text>
     </view>
     <view wx:if="{{editTextOpen}}" class="text-editor-wrap">
       <textarea
@@ -27,63 +123,12 @@
         bindinput="onTextInput"
       />
     </view>
-    <view class="row between field">
-      <view class="row photo-label" bindtap="onChoosePhoto">
-        <text>信笺配图</text>
-        <text class="small mist photo-action">{{photoPath ? '更换图片' : '选一张图'}}</text>
-      </view>
-      <switch wx:if="{{photoPath}}" checked="{{includePhoto}}" color="#7C9DB2" bindchange="onTogglePhoto" />
-    </view>
   </view>
 
-  <view class="section-title">选择信纸</view>
-  <view class="card">
-    <view class="tpl-row">
-      <view
-        wx:for="{{templates}}"
-        wx:key="id"
-        class="tpl-item {{templateId === item.id ? 'active' : ''}}"
-        bindtap="onPickTemplate"
-        data-id="{{item.id}}"
-      >
-        <view class="swatch" style="background: {{item.swatch}}"></view>
-        <text class="small">{{item.name}}</text>
-      </view>
-    </view>
-  </view>
-
-  <view class="section-title">字号与行距</view>
-  <view class="card">
+  <!-- Tab 3: 落款与私印 -->
+  <view wx:if="{{activeTab === 'seal'}}" class="card studio-card">
     <view class="row between field">
-      <text>字号</text>
-      <view class="seg row">
-        <view
-          wx:for="{{fontSizes}}"
-          wx:key="value"
-          class="seg-item {{fontSize === item.value ? 'active' : ''}}"
-          bindtap="onPickFontSize"
-          data-value="{{item.value}}"
-        >{{item.label}}</view>
-      </view>
-    </view>
-    <view class="row between field">
-      <text>行距</text>
-      <view class="seg row">
-        <view
-          wx:for="{{lineHeights}}"
-          wx:key="value"
-          class="seg-item {{lineHeight === item.value ? 'active' : ''}}"
-          bindtap="onPickLineHeight"
-          data-value="{{item.value}}"
-        >{{item.label}}</view>
-      </view>
-    </view>
-  </view>
-
-  <view class="section-title">落款与私印</view>
-  <view class="card">
-    <view class="row between field">
-      <text>落款</text>
+      <text class="field-label">落款</text>
       <input
         class="input"
         placeholder="选填，如：小岛来信"
@@ -94,11 +139,11 @@
       />
     </view>
     <view class="row between field">
-      <text>显示日期</text>
-      <switch checked="{{showDate}}" color="#7C9DB2" bindchange="onToggleDate" />
+      <text class="field-label">显示日期</text>
+      <switch class="mini-switch" checked="{{showDate}}" color="#7C9DB2" bindchange="onToggleDate" />
     </view>
     <view class="row between field">
-      <text>私印文字</text>
+      <text class="field-label">私印文字</text>
       <input
         class="input"
         placeholder="1~4字，留空不盖印"
@@ -109,7 +154,7 @@
       />
     </view>
     <view class="row between field">
-      <text>印章样式</text>
+      <text class="field-label">印章样式</text>
       <view class="seg row">
         <view
           class="seg-item {{sealStyle === 'bai' ? 'active' : ''}}"
@@ -124,14 +169,17 @@
       </view>
     </view>
     <view class="row between field">
-      <text>底部水印</text>
-      <switch checked="{{watermark}}" color="#7C9DB2" bindchange="onToggleWatermark" />
+      <text class="field-label">底部水印</text>
+      <switch class="mini-switch" checked="{{watermark}}" color="#7C9DB2" bindchange="onToggleWatermark" />
     </view>
   </view>
 </view>
 
-<view class="bottom-bar">
-  <view class="btn" hover-class="btn-hover" bindtap="onExport">{{exporting ? '正在生成…' : '保存到相册'}}</view>
+<view class="bottom-bar studio-bar">
+  <view class="btn export-btn" hover-class="btn-hover" bindtap="onExport">
+    {{exporting ? '正在生成…' : '保存到相册'}}
+  </view>
 </view>
 
+<lock-screen />
 <privacy-popup />

@@ -1,0 +1,46 @@
+<view class="container">
+  <view wx:if="{{years.length > 1}}" class="row wrap year-tabs">
+    <view
+      wx:for="{{years}}"
+      wx:key="*this"
+      class="chip {{year === item ? 'active' : ''}}"
+      bindtap="onPickYear"
+      data-year="{{item}}"
+    >{{item}} 年</view>
+  </view>
+
+  <view class="stage">
+    <view
+      class="poster-frame"
+      style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+      bindtap="onPreviewFull"
+    >
+      <image
+        wx:if="{{previewSrc}}"
+        class="poster-img"
+        src="{{previewSrc}}"
+        mode="aspectFit"
+      />
+      <view wx:else class="poster-skeleton">
+        <text class="small faint serif">正在绘制年鉴…</text>
+      </view>
+    </view>
+    <view class="small faint tip">轻点海报可全屏预览 · 高清 1080 × 1640 本地实时生成</view>
+  </view>
+
+  <canvas
+    type="2d"
+    id="almanac-canvas"
+    class="offscreen-canvas"
+    style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+  />
+</view>
+
+<view class="bottom-bar">
+  <view class="btn" hover-class="btn-hover" bindtap="onExport">
+    {{exporting ? '正在生成…' : '保存年度海报到相册'}}
+  </view>
+</view>
+
+<lock-screen />
+<privacy-popup />

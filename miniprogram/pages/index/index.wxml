@@ -1,11 +1,10 @@
-<view class="container">
+<view class="container index-container {{!total ? 'is-empty' : ''}}">
   <view class="header row between">
     <view>
       <view class="greet serif">{{greeting}}</view>
       <view class="small muted">{{todayText}} · {{termName}}</view>
     </view>
     <view class="row header-actions">
-      <view class="cal-pill small" hover-class="btn-hover" bindtap="onCalendar">心情日历</view>
       <image class="avatar" src="{{avatarUrl}}" mode="aspectFill" bindtap="onMine" binderror="onAvatarError" />
     </view>
   </view>
@@ -37,6 +36,15 @@
     </view>
   </view>
 
+  <!-- 岁末年初：岛屿年鉴入口 -->
+  <view wx:if="{{almanacYear}}" class="card almanac-banner row between" hover-class="btn-hover" bindtap="onAlmanac">
+    <view>
+      <view class="serif almanac-title">{{almanacYear}} 岛屿年鉴已备好</view>
+      <view class="small muted">看看这一年的文字、心情色彩与年度海报</view>
+    </view>
+    <text class="small mist">去翻阅 →</text>
+  </view>
+
   <!-- 那年今日 -->
   <view wx:if="{{echo}}" class="card echo" bindtap="onOpen" data-id="{{echo.id}}">
     <view class="small faint">那年今日 · {{echo.yearsAgo}} 年前的你写道</view>
@@ -46,10 +54,25 @@
   <view class="row between list-head">
     <view class="section-title">我的小笺 · {{total}}</view>
     <view class="row quick-links">
+      <text wx:if="{{total > 0}}" class="small muted" bindtap="onToggleSearch">{{searchOpen ? '收起' : '搜索'}}</text>
+      <text wx:if="{{total > 0}}" class="small faint sep">·</text>
       <text class="small seal-link" bindtap="onWriteCapsule">寄慢递</text>
       <text class="small faint sep">·</text>
       <text class="small mist" bindtap="onQuickStudio">摘一段制笺</text>
     </view>
+  </view>
+
+  <view wx:if="{{searchOpen}}" class="search-box row between">
+    <input
+      class="search-input"
+      placeholder="搜关键词或标签（未拆封慢递不参与检索）"
+      placeholder-class="ph"
+      value="{{keyword}}"
+      confirm-type="search"
+      focus="{{searchOpen}}"
+      bindinput="onKeywordInput"
+    />
+    <text wx:if="{{keyword}}" class="small faint search-clear" bindtap="onClearKeyword">清除</text>
   </view>
 
   <!-- 标签与胶囊筛选 -->
@@ -119,3 +142,5 @@
 </view>
 
 <view class="fab" hover-class="btn-hover" bindtap="onWrite">写一笺</view>
+
+<lock-screen />

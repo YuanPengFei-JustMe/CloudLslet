@@ -1,4 +1,4 @@
-import { nowTrustedSync } from '../../services/clock';
+import { getTrustedNow, nowTrustedSync } from '../../services/clock';
 import { MOODS, moodMeta } from '../../services/meta';
 import { daysUntilUnlock, getCapsuleState, noteRepo } from '../../services/noteRepo';
 import { CapsuleState, Note } from '../../services/types';
@@ -57,13 +57,16 @@ Page({
   },
 
   onShow() {
-    this.buildMonth();
+    this.buildMonth(nowTrustedSync());
+    getTrustedNow().then((trusted) => {
+      const hasCapsule = noteRepo.list().some((n) => n.kind === 'capsule');
+      if (hasCapsule) this.buildMonth(trusted);
+    });
   },
 
-  buildMonth() {
+  buildMonth(trustedNow = nowTrustedSync()) {
     const { year, month } = this.data;
     const now = new Date();
-    const trustedNow = nowTrustedSync();
     const todayKey = dayKey(now.getTime());
     const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
 
@@ -79,7 +82,8 @@ Page({
       const k = dayKey(n.createdAt);
       if (!byDay[k]) byDay[k] = [];
       byDay[k].push(n);
-      if (n.mood) {
+      const st = getCapsuleState(n, trustedNow);
+      if (n.mood && st !== 'sealed' && st !== 'ready') {
         monthMoodCount[n.mood] = (monthMoodCount[n.mood] || 0) + 1;
       }
     });
@@ -106,7 +110,10 @@ Page({
       let color = '';
       if (list.length) {
         // 取当天最新一条带心情的小笺颜色；都没有选心情则用浅雾灰绿
-        const withMood = list.find((n) => !!n.mood);
+        const withMood = list.find((n) => {
+          const st = getCapsuleState(n, trustedNow);
+          return !!n.mood && st !== 'sealed' && st !== 'ready';
+        });
         const m = withMood ? moodMeta(withMood.mood) : undefined;
         color = m ? m.color : '#C9D7DE';
       }

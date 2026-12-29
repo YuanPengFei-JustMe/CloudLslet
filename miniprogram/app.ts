@@ -1,4 +1,6 @@
 import { CONFIG } from './config';
+import { ambient } from './services/ambient';
+import { onAppHide, onAppShow } from './services/lock';
 import { initPrivacyBridge } from './services/privacy';
 
 App<IAppOption>({
@@ -17,5 +19,15 @@ App<IAppOption>({
         console.warn('[cloud] init failed', e);
       }
     }
+  },
+
+  onShow() {
+    onAppShow();
+  },
+
+  /** 白噪音仅在前台伴听，切到后台自动暂停；同时记录暗号锁后台时间 */
+  onHide() {
+    ambient.pause();
+    onAppHide();
   },
 });

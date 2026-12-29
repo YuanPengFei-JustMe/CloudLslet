@@ -1,12 +1,7 @@
 <view class="container">
   <view class="card hero">
-    <view class="avatar-wrap" hover-class="btn-hover" bindtap="onTapAvatar">
-      <image
-        class="logo"
-        src="{{avatarUrl}}"
-        mode="aspectFill"
-        binderror="onAvatarError"
-      />
+    <view class="avatar-wrap" hover-class="btn-hover" bindtap="onOpenAvatarSheet">
+      <image class="logo" src="{{avatarUrl}}" mode="aspectFill" binderror="onAvatarError" />
       <view class="avatar-badge">
         <view class="cam-icon">
           <view class="cam-top"></view>
@@ -36,15 +31,97 @@
     </view>
   </view>
 
-  <view class="section-title">数据管理</view>
+  <view class="section-title row between">
+    <text>岛屿印记</text>
+    <text class="small faint">已点亮 {{unlockedBadgeCount}} / {{badges.length}}</text>
+  </view>
+  <view class="card badge-card">
+    <view class="badge-grid">
+      <view
+        wx:for="{{badges}}"
+        wx:key="id"
+        class="badge-item {{item.unlocked ? 'on' : ''}}"
+        hover-class="btn-hover"
+        bindtap="onTapBadge"
+        data-id="{{item.id}}"
+      >
+        <view
+          class="badge-icon serif"
+          style="{{item.unlocked ? 'background:' + item.color + ';color:#fff' : ''}}"
+        >{{item.iconText}}</view>
+        <view class="badge-name">{{item.name}}</view>
+        <view class="badge-prog">{{item.progressText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card list shortcut-list">
+    <view class="row between field" hover-class="btn-hover" bindtap="onAlmanac">
+      <text>岛屿年鉴</text>
+      <text class="small mist">生成年度海报 →</text>
+    </view>
+    <view class="row between field" hover-class="btn-hover" bindtap="onCalendar">
+      <text>心情日历</text>
+      <text class="small faint">月度色彩记录 →</text>
+    </view>
+  </view>
+
+  <view class="section-title">私密与安全</view>
   <view class="card list">
+    <view class="row between field">
+      <view>
+        <view>小岛暗号锁</view>
+        <view class="small faint">4 位数字密码，离开后台自动上锁</view>
+      </view>
+      <switch class="mini-switch" checked="{{lockEnabled}}" color="#7C9DB2" bindchange="onToggleLock" />
+    </view>
+    <view wx:if="{{lockEnabled}}" class="row between field" hover-class="btn-hover" bindtap="onChangePin">
+      <text>修改暗号</text>
+      <text class="small faint">→</text>
+    </view>
+    <view wx:if="{{lockEnabled && bioSupported}}" class="row between field">
+      <view>
+        <view>{{bioSupported === 'facial' ? '面容' : '指纹'}}快捷解锁</view>
+        <view class="small faint">仅在当前设备校验，不上传信息</view>
+      </view>
+      <switch class="mini-switch" checked="{{bioEnabled}}" color="#7C9DB2" bindchange="onToggleBio" />
+    </view>
+  </view>
+
+  <view class="section-title">数据与云备份</view>
+  <view class="card list">
+    <view class="row between field">
+      <view>
+        <view>云端私密备份（仅文字）</view>
+        <view class="small faint">配图仅留本机，仅本人可读写</view>
+      </view>
+      <switch class="mini-switch" checked="{{cloudSyncEnabled}}" color="#7C9DB2" bindchange="onToggleCloudSync" />
+    </view>
+    <view wx:if="{{cloudSyncEnabled}}" class="row between field" hover-class="btn-hover" bindtap="onSyncNow">
+      <view>
+        <view>{{syncing ? '正在同步…' : '立即同步云端'}}</view>
+        <view class="small faint">上次同步：{{lastSyncText}}</view>
+      </view>
+      <text class="small mist">同步 →</text>
+    </view>
+    <view class="row between field" hover-class="btn-hover" bindtap="onExportBackupJson">
+      <view>
+        <view>复制 JSON 备份码</view>
+        <view class="small faint">换机时可粘贴恢复全部文字</view>
+      </view>
+      <text class="small mist">备份 →</text>
+    </view>
+    <view class="row between field" hover-class="btn-hover" bindtap="onOpenRestore">
+      <text>粘贴备份恢复</text>
+      <text class="small faint">合并导入 →</text>
+    </view>
     <view class="row between field" hover-class="btn-hover" bindtap="onExportAll">
       <text>导出全部小笺</text>
       <text class="small faint">复制文本 →</text>
     </view>
     <view class="row between field" hover-class="btn-hover" bindtap="onClearAll">
       <text class="danger-text">清空全部数据</text>
-      <text class="small faint">不可恢复 →</text>
+      <text class="small faint">含云端备份 →</text>
     </view>
   </view>
 
@@ -60,19 +137,15 @@
     </view>
     <view class="row between field" hover-class="btn-hover" bindtap="onAbout">
       <text>关于云屿小笺</text>
-      <text class="small faint">v1.0.0 →</text>
+      <text class="small faint">v2.1.0 →</text>
     </view>
   </view>
 </view>
 
-<view
-  wx:if="{{showAvatarSheet}}"
-  class="avatar-mask"
-  catchtouchmove="noop"
-  bindtap="onCloseAvatarSheet"
->
+<!-- 更换头像弹层 -->
+<view wx:if="{{avatarSheetOpen}}" class="avatar-mask" catchtouchmove="noop" bindtap="onCloseAvatarSheet">
   <view class="avatar-sheet" catchtap="noop">
-    <view class="sheet-head small muted">更换头像</view>
+    <view class="sheet-head small faint">更换小岛头像</view>
     <button
       class="reset sheet-item"
       hover-class="btn-hover"
@@ -80,23 +153,39 @@
       bindchooseavatar="onChooseWechatAvatar"
     >
       <view class="sheet-item-title">使用微信头像</view>
-      <view class="small faint">一键获取当前微信头像</view>
     </button>
-    <view class="sheet-item" hover-class="btn-hover" bindtap="onUploadAvatar">
-      <view class="sheet-item-title">从相册或拍照上传</view>
-      <view class="small faint">自主选择图片并裁切</view>
+    <view class="sheet-item" hover-class="btn-hover" bindtap="onChooseAlbumAvatar">
+      <view class="sheet-item-title">从相册选择</view>
     </view>
-    <view
-      wx:if="{{isCustomAvatar}}"
-      class="sheet-item"
-      hover-class="btn-hover"
-      bindtap="onResetAvatar"
-    >
-      <view class="sheet-item-title muted">恢复默认头像</view>
+    <view wx:if="{{isCustomAvatar}}" class="sheet-item" hover-class="btn-hover" bindtap="onResetAvatar">
+      <view class="sheet-item-title muted">恢复默认云屿图标</view>
     </view>
     <view class="sheet-gap"></view>
     <view class="sheet-cancel" hover-class="btn-hover" bindtap="onCloseAvatarSheet">取消</view>
   </view>
 </view>
 
+<!-- JSON 备份恢复弹层 -->
+<view wx:if="{{restoreOpen}}" class="avatar-mask" catchtouchmove="noop" bindtap="onCloseRestore">
+  <view class="restore-sheet" catchtap="noop">
+    <view class="serif restore-title">粘贴备份码恢复</view>
+    <view class="small faint restore-desc">粘贴此前复制的 JSON 备份码，将自动与本机数据合并，不会覆盖或删除已有记录。</view>
+    <textarea
+      class="restore-textarea"
+      placeholder="在此粘贴 JSON 备份码…"
+      placeholder-class="ph"
+      value="{{restoreText}}"
+      maxlength="-1"
+      bindinput="onRestoreInput"
+    />
+    <view class="row between restore-actions">
+      <view class="btn ghost half" hover-class="btn-hover" bindtap="onCloseRestore">取消</view>
+      <view class="btn half" hover-class="btn-hover" bindtap="onConfirmRestore">开始恢复</view>
+    </view>
+  </view>
+</view>
+
+<lock-screen mode="setup" visible="{{pinSetupOpen}}" bindcomplete="onPinSetupComplete" bindcancel="onPinSetupCancel" />
+<lock-screen mode="verify" visible="{{pinVerifyOpen}}" bindcomplete="onPinVerifyComplete" bindcancel="onPinVerifyCancel" />
+<lock-screen />
 <privacy-popup />

@@ -1,12 +1,28 @@
-<view class="container">
-  <view wx:if="{{prompt}}" class="prompt-banner row between">
-    <view class="serif prompt-text">{{prompt}}</view>
-    <text class="small faint clear-btn" bindtap="onClearPrompt">移除</text>
-  </view>
+<view class="container edit-container">
+  <ambient-pill />
 
-  <view class="card editor-card">
+  <!-- 主写笺信纸卡：今日一问眉批 + 快捷模板 + 正文 + 配图一体化 -->
+  <view class="card paper-card">
+    <view wx:if="{{!id && !prompt && !isCapsule}}" class="tpl-pills row">
+      <view
+        wx:for="{{quickTemplates}}"
+        wx:key="id"
+        class="tpl-pill {{quickTpl === item.id ? 'active' : ''}}"
+        bindtap="onPickQuickTpl"
+        data-id="{{item.id}}"
+      >{{item.label}}</view>
+    </view>
+
+    <view wx:if="{{prompt}}" class="prompt-strip">
+      <view class="row between prompt-strip-head">
+        <text class="prompt-tag">今日一问</text>
+        <text class="prompt-close" bindtap="onClearPrompt">移除</text>
+      </view>
+      <view class="serif prompt-text">{{prompt}}</view>
+    </view>
+
     <textarea
-      class="editor serif"
+      class="editor edit-area serif"
       placeholder="{{isCapsule ? '写给未来的自己……封存后，在解锁日前将盖上火漆。' : '此刻在想些什么？这里没有别人，只写给自己看。'}}"
       placeholder-class="ph"
       value="{{content}}"
@@ -15,7 +31,11 @@
       show-confirm-bar="{{false}}"
       bindinput="onContentInput"
     />
-    <view class="count small faint">{{content.length}} / {{maxLen}}</view>
+
+    <view class="paper-meta row between">
+      <text class="small faint">配图 {{images.length}} / {{maxImages}}</text>
+      <text class="small faint">{{content.length}} / {{maxLen}}</text>
+    </view>
 
     <view class="img-grid row wrap">
       <view wx:for="{{images}}" wx:key="*this" class="img-box">
@@ -24,27 +44,96 @@
       </view>
       <view wx:if="{{images.length < maxImages}}" class="img-add" bindtap="onChooseImage" hover-class="btn-hover">
         <text class="plus">+</text>
-        <text class="small faint">配图</text>
+        <text class="img-add-label">添加配图</text>
       </view>
     </view>
   </view>
 
-  <view wx:if="{{!id}}" class="section-title">云屿慢递 · 时间胶囊</view>
-  <view wx:if="{{!id}}" class="card capsule-card">
-    <view class="row between capsule-head">
-      <view>
-        <view>封存为时间胶囊</view>
-        <view class="small faint">寄给未来的自己，到期日方可拆封</view>
+  <!-- 此刻印记：心情（3×2）+ 天气（5×1）+ 标签 整合卡片 -->
+  <view class="card stamp-card">
+    <view class="stamp-block">
+      <view class="row between stamp-head">
+        <text class="stamp-label">此刻心情</text>
+        <text class="small faint">选填</text>
       </view>
-      <switch checked="{{isCapsule}}" color="#B5473A" bindchange="onToggleCapsule" />
+      <view class="mood-grid">
+        <view
+          wx:for="{{moods}}"
+          wx:key="key"
+          class="mood-item {{mood === item.key ? 'active' : ''}}"
+          bindtap="onPickMood"
+          data-key="{{item.key}}"
+        >
+          <view class="mood-dot" style="background: {{mood === item.key ? '#fff' : item.color}}"></view>
+          <text class="mood-text">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="stamp-block">
+      <view class="row between stamp-head">
+        <text class="stamp-label">今日天气</text>
+      </view>
+      <view class="weather-grid">
+        <view
+          wx:for="{{weathers}}"
+          wx:key="key"
+          class="weather-item {{weather === item.key ? 'active' : ''}}"
+          bindtap="onPickWeather"
+          data-key="{{item.key}}"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="stamp-block last">
+      <view class="row between stamp-head">
+        <text class="stamp-label">标签</text>
+        <text class="small faint">{{tags.length}} / {{maxTags}}</text>
+      </view>
+      <view class="row wrap tag-list">
+        <view
+          wx:for="{{tagViews}}"
+          wx:key="name"
+          class="tag-chip {{item.active ? 'active' : ''}}"
+          bindtap="onToggleTag"
+          data-tag="{{item.name}}"
+        >#{{item.name}}{{item.custom ? ' ×' : ''}}</view>
+      </view>
+      <view class="row custom-tag-box">
+        <input
+          class="tag-input"
+          placeholder="输入自定义标签（最多 10 字）"
+          placeholder-class="ph"
+          maxlength="10"
+          value="{{customTag}}"
+          confirm-type="done"
+          bindinput="onCustomTagInput"
+          bindconfirm="onAddCustomTag"
+        />
+        <view class="add-tag-btn" hover-class="btn-hover" bindtap="onAddCustomTag">添加</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 云屿慢递 · 时间胶囊 -->
+  <view wx:if="{{!id}}" class="card capsule-card {{isCapsule ? 'on' : ''}}">
+    <view class="row between capsule-head">
+      <view class="row capsule-left">
+        <view class="seal-mini serif {{isCapsule ? 'on' : ''}}">封</view>
+        <view>
+          <view class="capsule-title">封存为时间胶囊</view>
+          <view class="small faint">寄给未来的自己，到期日方可拆封</view>
+        </view>
+      </view>
+      <switch class="mini-switch" checked="{{isCapsule}}" color="#B5473A" bindchange="onToggleCapsule" />
     </view>
 
     <view wx:if="{{isCapsule}}" class="capsule-body">
-      <view class="row wrap preset-row">
+      <view class="preset-grid">
         <view
           wx:for="{{capsulePresets}}"
           wx:key="days"
-          class="chip"
+          class="preset-item {{activePresetDays === item.days ? 'active' : ''}}"
           bindtap="onPickCapsulePreset"
           data-days="{{item.days}}"
         >{{item.label}}</view>
@@ -64,76 +153,23 @@
       <view class="small faint seal-hint">封存后将盖上火漆印，到期前不可查看或修改正文。</view>
     </view>
   </view>
-
-  <view class="section-title">此刻心情</view>
-  <view class="card">
-    <view class="row wrap option-row">
-      <view
-        wx:for="{{moods}}"
-        wx:key="key"
-        class="chip {{mood === item.key ? 'active' : ''}}"
-        bindtap="onPickMood"
-        data-key="{{item.key}}"
-      >
-        <view class="mood-dot" style="background: {{mood === item.key ? '#fff' : item.color}}"></view>
-        <text>{{item.label}}</text>
-      </view>
-    </view>
-  </view>
-
-  <view class="section-title">今日天气</view>
-  <view class="card">
-    <view class="row wrap option-row">
-      <view
-        wx:for="{{weathers}}"
-        wx:key="key"
-        class="chip {{weather === item.key ? 'active' : ''}}"
-        bindtap="onPickWeather"
-        data-key="{{item.key}}"
-      >{{item.label}}</view>
-    </view>
-  </view>
-
-  <view class="section-title">标签（最多 5 个）</view>
-  <view class="card">
-    <view wx:if="{{tags.length}}" class="row wrap selected-tags">
-      <view
-        wx:for="{{tags}}"
-        wx:key="*this"
-        class="chip active"
-        bindtap="onToggleTag"
-        data-tag="{{item}}"
-      >#{{item}} ×</view>
-    </view>
-    <view class="row wrap option-row">
-      <view
-        wx:for="{{presetTags}}"
-        wx:key="*this"
-        class="chip"
-        bindtap="onToggleTag"
-        data-tag="{{item}}"
-      >#{{item}}</view>
-    </view>
-    <view class="row custom-tag-row">
-      <input
-        class="tag-input"
-        placeholder="自定义标签，最多 10 字"
-        placeholder-class="ph"
-        maxlength="10"
-        value="{{customTag}}"
-        confirm-type="done"
-        bindinput="onCustomTagInput"
-        bindconfirm="onAddCustomTag"
-      />
-      <text class="small mist add-tag-btn" bindtap="onAddCustomTag">添加</text>
-    </view>
-  </view>
 </view>
 
-<view class="bottom-bar">
-  <view class="btn {{isCapsule && !id ? 'seal-btn' : ''}}" hover-class="btn-hover" bindtap="onSave">
+<view class="bottom-bar edit-bar">
+  <view class="btn save-btn {{isCapsule && !id ? 'seal-btn' : ''}}" hover-class="btn-hover" bindtap="onSave">
     {{saving ? (isCapsule && !id ? '正在封存…' : '正在收笺…') : (isCapsule && !id ? '盖上火漆 · 封存胶囊' : '收进云屿')}}
   </view>
 </view>
 
+<!-- 云屿回响弹窗（写完小笺后的温柔回应） -->
+<view wx:if="{{echoModal}}" class="echo-mask" catchtouchmove="noop" bindtap="onCloseEcho">
+  <view class="echo-card" catchtap="noop">
+    <view class="echo-dot" style="background: {{echoModal.color}}"></view>
+    <view class="echo-title small faint">{{echoModal.title}}</view>
+    <view class="echo-quote serif">{{echoModal.text}}</view>
+    <view class="btn echo-btn" hover-class="btn-hover" bindtap="onCloseEcho">收好回响</view>
+  </view>
+</view>
+
+<lock-screen />
 <privacy-popup />

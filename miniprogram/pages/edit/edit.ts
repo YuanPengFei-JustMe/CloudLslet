@@ -1,6 +1,9 @@
 import { CONFIG } from '../../config';
+import { pickEcho } from '../../services/echo';
+import { suppressNextHide } from '../../services/lock';
 import { MOODS, PRESET_TAGS, WEATHERS } from '../../services/meta';
 import { noteRepo } from '../../services/noteRepo';
+import { requestCapsuleReminder } from '../../services/reminder';
 import { blockedMessage, checkText } from '../../services/security';
 import { Mood, Weather } from '../../services/types';
 import { pad } from '../../utils/util';
@@ -30,6 +33,36 @@ const CAPSULE_PRESETS = [
   { label: '一年后', days: 365 },
 ];
 
+type QuickTplId = 'free' | 'book' | 'three';
+
+const QUICK_TEMPLATES: Array<{ id: QuickTplId; label: string; body: string; autoTag?: string }> = [
+  { id: 'free', label: '随笔', body: '' },
+  { id: 'book', label: '书摘', body: '「」\n\n—— 摘自《》\n\n此刻感想：', autoTag: '读书摘录' },
+  { id: 'three', label: '三件小事', body: '1. \n2. \n3. ', autoTag: '今日小确幸' },
+];
+
+const QUICK_TEMPLATE_BODIES = QUICK_TEMPLATES.map((t) => t.body);
+
+interface TagView {
+  name: string;
+  active: boolean;
+  custom: boolean;
+}
+
+function buildTagViews(selected: string[]): TagView[] {
+  const views: TagView[] = PRESET_TAGS.map((name) => ({
+    name,
+    active: selected.indexOf(name) >= 0,
+    custom: false,
+  }));
+  selected.forEach((name) => {
+    if (PRESET_TAGS.indexOf(name) < 0) {
+      views.push({ name, active: true, custom: true });
+    }
+  });
+  return views;
+}
+
 Page({
   data: {
     id: '',
@@ -39,17 +72,22 @@ Page({
     mood: '' as Mood | '',
     weather: '' as Weather | '',
     tags: [] as string[],
+    tagViews: buildTagViews([]),
     customTag: '',
     isCapsule: false,
     unlockDate: addDaysDate(30),
+    activePresetDays: 30,
     minUnlockDate: addDaysDate(1),
     maxUnlockDate: addDaysDate(3650),
     capsulePresets: CAPSULE_PRESETS,
     moods: MOODS,
     weathers: WEATHERS,
-    presetTags: PRESET_TAGS,
     maxLen: CONFIG.maxContentLength,
     maxImages: CONFIG.maxImages,
+    maxTags: MAX_TAGS,
+    quickTpl: 'free' as QuickTplId,
+    quickTemplates: QUICK_TEMPLATES,
+    echoModal: null as { title: string; text: string; color: string } | null,
     saving: false,
   },
 
@@ -58,6 +96,7 @@ Page({
       const note = noteRepo.get(query.id);
       if (note) {
         wx.setNavigationBarTitle({ title: '修改小笺' });
+        const tags = [...note.tags];
         this.setData({
           id: note.id,
           prompt: note.prompt || '',
@@ -65,7 +104,8 @@ Page({
           images: [...note.images],
           mood: note.mood || '',
           weather: note.weather || '',
-          tags: [...note.tags],
+          tags,
+          tagViews: buildTagViews(tags),
         });
         return;
       }
@@ -87,11 +127,14 @@ Page({
       }
     }
     if (query.tag) {
+      let t = query.tag;
       try {
-        patch.tags = [decodeURIComponent(query.tag)];
+        t = decodeURIComponent(query.tag);
       } catch (_) {
-        patch.tags = [query.tag];
+        /* use raw */
       }
+      patch.tags = [t];
+      patch.tagViews = buildTagViews([t]);
     }
     if (query.capsule === '1') {
       patch.isCapsule = true;
@@ -110,9 +153,56 @@ Page({
     this.setData({ prompt: '' });
   },
 
+  onPickQuickTpl(e: WechatMiniprogram.BaseEvent) {
+    const id = e.currentTarget.dataset.id as QuickTplId;
+    if (!id || id === this.data.quickTpl) return;
+    const tpl = QUICK_TEMPLATES.find((t) => t.id === id);
+    if (!tpl) return;
+
+    const apply = () => {
+      let nextTags = [...this.data.tags];
+      if (tpl.autoTag && nextTags.indexOf(tpl.autoTag) < 0 && nextTags.length < MAX_TAGS) {
+        nextTags = [...nextTags, tpl.autoTag];
+      }
+      this.setData({
+        quickTpl: id,
+        content: tpl.body,
+        tags: nextTags,
+        tagViews: buildTagViews(nextTags),
+      });
+    };
+
+    const trimmed = this.data.content.trim();
+    const isDefaultBody =
+      !trimmed || QUICK_TEMPLATE_BODIES.some((b) => b && b.trim() === trimmed);
+    if (isDefaultBody) {
+      apply();
+      return;
+    }
+
+    wx.showModal({
+      title: `切换为「${tpl.label}」？`,
+      content: '当前已写下的正文将被模板内容替换。',
+      confirmText: '替换',
+      success: (res) => {
+        if (res.confirm) apply();
+      },
+    });
+  },
+
+  onCloseEcho() {
+    this.setData({ echoModal: null });
+    wx.navigateBack({
+      fail: () => wx.switchTab({ url: '/pages/index/index' }),
+    });
+  },
+
+  noop() {},
+
   onChooseImage() {
     const remain = this.data.maxImages - this.data.images.length;
     if (remain <= 0) return;
+    suppressNextHide();
     wx.chooseMedia({
       count: remain,
       mediaType: ['image'],
@@ -133,6 +223,7 @@ Page({
 
   onPreviewImage(e: WechatMiniprogram.BaseEvent) {
     const current = e.currentTarget.dataset.url as string;
+    suppressNextHide();
     wx.previewImage({ current, urls: this.data.images });
   },
 
@@ -156,14 +247,16 @@ Page({
     const tag = e.currentTarget.dataset.tag as string;
     const { tags } = this.data;
     if (tags.indexOf(tag) >= 0) {
-      this.setData({ tags: tags.filter((t) => t !== tag) });
+      const next = tags.filter((t) => t !== tag);
+      this.setData({ tags: next, tagViews: buildTagViews(next) });
       return;
     }
     if (tags.length >= MAX_TAGS) {
       wx.showToast({ title: `最多选 ${MAX_TAGS} 个标签`, icon: 'none' });
       return;
     }
-    this.setData({ tags: [...tags, tag] });
+    const next = [...tags, tag];
+    this.setData({ tags: next, tagViews: buildTagViews(next) });
   },
 
   onCustomTagInput(e: WechatMiniprogram.Input) {
@@ -181,8 +274,10 @@ Page({
       wx.showToast({ title: `最多选 ${MAX_TAGS} 个标签`, icon: 'none' });
       return;
     }
+    const next = [...this.data.tags, tag];
     this.setData({
-      tags: [...this.data.tags, tag],
+      tags: next,
+      tagViews: buildTagViews(next),
       customTag: '',
     });
   },
@@ -195,11 +290,17 @@ Page({
 
   onPickCapsulePreset(e: WechatMiniprogram.BaseEvent) {
     const days = Number(e.currentTarget.dataset.days);
-    this.setData({ unlockDate: addDaysDate(days) });
+    this.setData({
+      unlockDate: addDaysDate(days),
+      activePresetDays: days,
+    });
   },
 
   onUnlockDateChange(e: WechatMiniprogram.PickerChange) {
-    this.setData({ unlockDate: String(e.detail.value) });
+    this.setData({
+      unlockDate: String(e.detail.value),
+      activePresetDays: 0,
+    });
   },
 
   async onSave() {
@@ -228,7 +329,7 @@ Page({
         return;
       }
 
-      noteRepo.save({
+      const saved = noteRepo.save({
         id: this.data.id || undefined,
         content,
         images: this.data.images,
@@ -241,12 +342,11 @@ Page({
       });
 
       wx.hideLoading();
-      wx.showToast({
-        title: isCapsule ? '已盖火漆封存' : '已收进云屿',
-        icon: 'success',
-        duration: 950,
-      });
-      setTimeout(() => wx.navigateBack(), 680);
+      if (isCapsule && unlockAt) {
+        await requestCapsuleReminder(saved.id, unlockAt);
+      }
+      const echo = pickEcho(this.data.mood || undefined, isCapsule);
+      this.setData({ echoModal: echo });
     } catch (e) {
       wx.hideLoading();
       const msg = e instanceof Error ? e.message : '保存失败，请重试';

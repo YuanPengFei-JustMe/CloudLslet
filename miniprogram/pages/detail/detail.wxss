@@ -1,3 +1,7 @@
+.container {
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
 .paper {
   padding: 40rpx 36rpx;
 }

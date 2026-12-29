@@ -176,3 +176,11 @@ button.reset::after { border: none; }
   letter-spacing: 6rpx;
   margin-bottom: 16rpx;
 }
+
+/* 隐藏滚动条视觉痕迹 */
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  color: transparent;
+  display: none;
+}

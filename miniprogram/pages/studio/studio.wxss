@@ -1,52 +1,148 @@
+.studio-container {
+  padding-top: 20rpx;
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
 .stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 32rpx;
+  margin-bottom: 28rpx;
 }
 
 .canvas-frame {
+  position: relative;
   border-radius: 16rpx;
   overflow: hidden;
   box-shadow: 0 16rpx 48rpx rgba(47, 52, 55, 0.14);
-  background: var(--cloud);
+  background: #F4EEE2;
   line-height: 0;
+}
+
+.preview-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.offscreen-canvas {
+  position: fixed;
+  left: 200vw;
+  top: 0;
+  pointer-events: none;
+}
+
+.canvas-skeleton {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26rpx;
+  box-sizing: border-box;
+  background: #F4EEE2;
+  display: flex;
+}
+
+.skeleton-frame {
+  flex: 1;
+  border: 1rpx solid rgba(139, 112, 84, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.5;
 }
 
 .tip {
   margin-top: 16rpx;
+  font-size: 22rpx;
 }
 
-.panel {
-  padding-top: 8rpx;
-  padding-bottom: 8rpx;
+/* 三段式切换栏 */
+.tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8rpx;
+  padding: 8rpx;
+  border-radius: 999rpx;
+  background: rgba(237, 230, 216, 0.75);
+  margin-bottom: 24rpx;
+}
+
+.tab-item {
+  height: 64rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  color: var(--ink-soft);
+  letter-spacing: 2rpx;
+}
+
+.tab-item.active {
+  background: var(--cloud);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 4rpx 14rpx rgba(47, 52, 55, 0.08);
+}
+
+/* 卡片统一样式 */
+.studio-card {
+  padding: 6rpx 30rpx;
+}
+
+.studio-card .field {
+  min-height: 88rpx;
+}
+
+.studio-card .field.no-border {
+  border-bottom: none;
+}
+
+.field-label {
+  font-size: 28rpx;
+  color: var(--ink);
+}
+
+.mini-switch {
+  transform: scale(0.82);
+  transform-origin: right center;
 }
 
 .text-editor-wrap {
-  padding: 16rpx 0 24rpx;
+  padding: 0 0 24rpx;
 }
 
 .studio-textarea {
   width: 100%;
-  min-height: 160rpx;
+  min-height: 150rpx;
+  padding: 20rpx 24rpx;
+  box-sizing: border-box;
+  border-radius: 16rpx;
+  background: var(--paper);
   font-size: 28rpx;
   line-height: 1.8;
   color: var(--ink);
 }
 
+/* 信纸选择卡（3×2 微缩质感预览） */
+.tpl-card {
+  padding: 24rpx;
+}
+
 .tpl-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12rpx;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14rpx;
 }
 
 .tpl-item {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18rpx 6rpx;
-  border-radius: 18rpx;
+  padding: 16rpx 6rpx 14rpx;
+  border-radius: 16rpx;
   border: 2rpx solid transparent;
   background: var(--paper);
   box-sizing: border-box;
@@ -57,12 +153,129 @@
   background: rgba(124, 157, 178, 0.1);
 }
 
+.tpl-name {
+  font-size: 22rpx;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
 .swatch {
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 50%;
+  width: 84rpx;
+  height: 58rpx;
+  border-radius: 10rpx;
   margin-bottom: 10rpx;
-  border: 1rpx solid rgba(47, 52, 55, 0.14);
+  border: 1rpx solid rgba(47, 52, 55, 0.12);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.swatch-xuan .sw-frame {
+  position: absolute;
+  left: 8rpx;
+  top: 8rpx;
+  right: 8rpx;
+  bottom: 8rpx;
+  border: 1rpx solid rgba(139, 112, 84, 0.42);
+  border-radius: 4rpx;
+}
+
+.swatch-cloud {
+  background: linear-gradient(180deg, #B6D1E3 0%, #DCE8F0 52%, #F7F3EA 100%);
+}
+
+.swatch-grid {
+  background-image: radial-gradient(rgba(124, 157, 178, 0.45) 1.5rpx, transparent 1.5rpx);
+  background-size: 14rpx 14rpx;
+}
+
+.swatch-grid .sw-tape {
+  position: absolute;
+  top: 6rpx;
+  left: 50%;
+  width: 34rpx;
+  height: 10rpx;
+  margin-left: -17rpx;
+  background: rgba(141, 166, 138, 0.65);
+  transform: rotate(-4deg);
+}
+
+.swatch-night {
+  background: linear-gradient(180deg, #182433 0%, #2C4157 100%);
+}
+
+.swatch-night .sw-moon {
+  position: absolute;
+  top: 10rpx;
+  right: 12rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #F5E7C4;
+  box-shadow: 0 0 8rpx rgba(245, 231, 196, 0.7);
+}
+
+.swatch-minimal .sw-bar {
+  position: absolute;
+  top: 14rpx;
+  left: 14rpx;
+  width: 24rpx;
+  height: 4rpx;
+  border-radius: 2rpx;
+  background: #B9CBD6;
+}
+
+.swatch-solar {
+  background: linear-gradient(180deg, #E2ECF5 0%, #F7F5F0 100%);
+}
+
+.swatch-solar .sw-badge {
+  position: absolute;
+  right: 4rpx;
+  top: 4rpx;
+  font-size: 14rpx;
+  line-height: 1;
+  padding: 4rpx 6rpx;
+  border-radius: 999rpx;
+  background: rgba(124, 157, 178, 0.22);
+  color: #5C7688;
+}
+
+.swatch-ticket {
+  background: #F5EFE2;
+  border: 2rpx solid #DFE6E2;
+}
+
+.swatch-ticket .sw-ticket-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18rpx;
+  border-top: 2rpx dashed rgba(123, 133, 137, 0.55);
+}
+
+.swatch-polaroid {
+  background: #E9E4DA;
+  padding: 6rpx 12rpx 8rpx;
+  box-sizing: border-box;
+}
+
+.swatch-polaroid .sw-pola-frame {
+  width: 100%;
+  height: 100%;
+  background: #FFFFFF;
+  border-top: 4rpx solid #FFFFFF;
+  box-shadow: 0 2rpx 4rpx rgba(46, 50, 54, 0.12);
+  box-sizing: border-box;
+  padding: 4rpx 4rpx 10rpx;
+}
+
+.swatch-polaroid .sw-pola-frame::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #F3F0EA;
 }
 
 .photo-label {
@@ -73,20 +286,37 @@
   padding: 4rpx 0;
 }
 
+/* 等宽分段控制器 */
 .seg {
   background: var(--paper);
   border-radius: 999rpx;
-  padding: 6rpx;
+  padding: 5rpx;
 }
 
 .seg-item {
-  padding: 8rpx 26rpx;
+  min-width: 82rpx;
+  height: 50rpx;
+  padding: 0 18rpx;
+  box-sizing: border-box;
   border-radius: 999rpx;
   font-size: 24rpx;
   color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .seg-item.active {
   background: var(--mist);
   color: #fff;
+}
+
+/* 底部操作栏 */
+.studio-bar {
+  padding-top: 32rpx;
+  background: linear-gradient(to top, var(--paper) 72%, rgba(246, 242, 234, 0));
+}
+
+.export-btn {
+  box-shadow: 0 10rpx 28rpx rgba(47, 52, 55, 0.18);
 }

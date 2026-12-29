@@ -1,5 +1,13 @@
+.index-container {
+  padding: 16rpx 36rpx 150rpx;
+}
+
+.index-container.is-empty {
+  padding-bottom: 36rpx;
+}
+
 .header {
-  padding: 16rpx 4rpx 32rpx;
+  padding: 8rpx 4rpx 22rpx;
 }
 
 .greet {
@@ -12,15 +20,6 @@
   gap: 20rpx;
 }
 
-.cal-pill {
-  padding: 12rpx 24rpx;
-  border-radius: 999rpx;
-  background: var(--cloud);
-  color: var(--ink-soft);
-  box-shadow: var(--shadow);
-  letter-spacing: 2rpx;
-}
-
 .avatar {
   width: 84rpx;
   height: 84rpx;
@@ -31,11 +30,12 @@
 .daily-card {
   background: linear-gradient(165deg, #FBF9F4 0%, #EFE9DC 100%);
   border: 1rpx solid rgba(139, 112, 84, 0.14);
-  margin-bottom: 24rpx;
+  padding: 26rpx 30rpx;
+  margin-bottom: 20rpx;
 }
 
 .daily-head {
-  margin-bottom: 18rpx;
+  margin-bottom: 12rpx;
 }
 
 .term-pill {
@@ -53,12 +53,12 @@
 }
 
 .daily-meta {
-  margin-top: 16rpx;
+  margin-top: 12rpx;
 }
 
 .daily-actions {
-  margin-top: 24rpx;
-  padding-top: 20rpx;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
   border-top: 1rpx solid var(--line);
 }
 
@@ -68,6 +68,7 @@
 
 .prompt-card {
   background: linear-gradient(160deg, #DCE9F1 0%, #F4F1EA 100%);
+  padding: 24rpx 30rpx;
 }
 
 .label {
@@ -82,7 +83,7 @@
 }
 
 .prompt-foot {
-  margin-top: 24rpx;
+  margin-top: 16rpx;
 }
 
 .echo {
@@ -97,6 +98,14 @@
 
 .list-head {
   align-items: baseline;
+}
+
+.list-head .section-title {
+  margin: 28rpx 0 14rpx;
+}
+
+.empty {
+  padding: 48rpx 0 24rpx;
 }
 
 .quick-links {
@@ -196,4 +205,39 @@
 .opened-chip {
   background: rgba(181, 71, 58, 0.1);
   color: var(--seal);
+}
+
+.fab {
+  bottom: 40rpx;
+}
+
+.almanac-banner {
+  margin-top: 24rpx;
+  background: linear-gradient(150deg, #E8F0F6 0%, #F8F3E8 100%);
+  border: 1rpx solid rgba(124, 157, 178, 0.2);
+}
+
+.almanac-title {
+  font-size: 32rpx;
+  letter-spacing: 2rpx;
+  margin-bottom: 4rpx;
+}
+
+.search-box {
+  background: var(--cloud);
+  border-radius: 999rpx;
+  padding: 16rpx 28rpx;
+  margin-bottom: 20rpx;
+  box-shadow: var(--shadow);
+}
+
+.search-input {
+  flex: 1;
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.search-clear {
+  margin-left: 16rpx;
+  padding: 4rpx 8rpx;
 }

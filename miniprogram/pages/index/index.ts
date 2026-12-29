@@ -73,6 +73,9 @@ Page({
     hasCapsule: false,
     allTags: [] as string[],
     activeFilter: 'all', // 'all' | 'capsule' | 'tag:<name>'
+    searchOpen: false,
+    keyword: '',
+    almanacYear: 0,
     groups: [] as GroupVM[],
     echo: null as EchoVM | null,
   },
@@ -122,12 +125,21 @@ Page({
       if (allTags.indexOf(tagName) < 0) activeFilter = 'all';
     }
 
+    const kw = this.data.keyword.trim().toLowerCase();
     const filtered = allNotes.filter((n) => {
+      const state = getCapsuleState(n, trustedNow);
+      const hidden = state === 'sealed' || state === 'ready';
+
+      if (kw) {
+        if (hidden) return false;
+        const hay = `${n.content}\n${n.prompt || ''}\n${n.tags.join(' ')}`.toLowerCase();
+        if (hay.indexOf(kw) < 0) return false;
+      }
+
       if (activeFilter === 'capsule') return n.kind === 'capsule';
       if (activeFilter.indexOf('tag:') === 0) {
         const tagName = activeFilter.slice(4);
-        const state = getCapsuleState(n, trustedNow);
-        if (state === 'sealed' || state === 'ready') return false;
+        if (hidden) return false;
         return n.tags.indexOf(tagName) >= 0;
       }
       return true;
@@ -153,6 +165,15 @@ Page({
         }
       : null;
 
+    // 岁末年初（12 月与 1 月）在首页展示年度回顾入口
+    const mNow = now.getMonth() + 1;
+    const almanacYear =
+      allNotes.length > 0 && (mNow === 12 || mNow === 1)
+        ? mNow === 1
+          ? now.getFullYear() - 1
+          : now.getFullYear()
+        : 0;
+
     this.setData({
       avatarUrl: getAvatar(),
       greeting: greeting(now),
@@ -161,9 +182,29 @@ Page({
       hasCapsule,
       allTags,
       activeFilter,
+      almanacYear,
       groups,
       echo,
     });
+  },
+
+  onToggleSearch() {
+    const next = !this.data.searchOpen;
+    this.setData({ searchOpen: next, keyword: next ? this.data.keyword : '' }, () => {
+      if (!next) this.refresh(nowTrustedSync());
+    });
+  },
+
+  onKeywordInput(e: WechatMiniprogram.Input) {
+    this.setData({ keyword: e.detail.value }, () => this.refresh(nowTrustedSync()));
+  },
+
+  onClearKeyword() {
+    this.setData({ keyword: '' }, () => this.refresh(nowTrustedSync()));
+  },
+
+  onAlmanac() {
+    wx.navigateTo({ url: '/pages/almanac/almanac' });
   },
 
   onPickFilter(e: WechatMiniprogram.BaseEvent) {
@@ -215,11 +256,11 @@ Page({
   },
 
   onCalendar() {
-    wx.navigateTo({ url: '/pages/calendar/calendar' });
+    wx.switchTab({ url: '/pages/calendar/calendar' });
   },
 
   onMine() {
-    wx.navigateTo({ url: '/pages/mine/mine' });
+    wx.switchTab({ url: '/pages/mine/mine' });
   },
 
   onAvatarError() {

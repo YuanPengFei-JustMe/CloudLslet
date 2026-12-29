@@ -70,9 +70,7 @@
   </view>
 
   <view class="delete-wrap">
-    <text class="small danger-link" bindtap="onDelete">
-      {{capsuleState === 'sealed' ? '销毁这封慢递' : '删除这张小笺'}}
-    </text>
+    <text class="small danger-link" bindtap="onDelete">{{capsuleState === 'sealed' ? '销毁这封慢递' : '删除这张小笺'}}</text>
   </view>
 </view>
 
@@ -80,3 +78,5 @@
   <view class="btn ghost half" hover-class="btn-hover" bindtap="onEdit">修改</view>
   <view class="btn half" hover-class="btn-hover" bindtap="onStudio">制成信笺</view>
 </view>
+
+<lock-screen />

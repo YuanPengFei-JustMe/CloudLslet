@@ -1,3 +1,4 @@
+import { suppressNextHide } from '../../services/lock';
 import {
   PRIVACY_AGREE_BUTTON_ID,
   reportExposure,
@@ -34,6 +35,7 @@ Component({
 
   methods: {
     onOpenContract() {
+      suppressNextHide();
       wx.openPrivacyContract({});
     },
     onAgree() {

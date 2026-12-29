@@ -13,6 +13,22 @@ export const CONFIG = {
   fontUrl: '',
   fontFamily: 'YunyuKai',
 
+  /**
+   * 可选：岛屿白噪音外部音频地址（上传至云存储 public/ambient/ 后的 https 地址）。
+   * 留空时自动使用本地程序合成的无版权循环白噪音，离线也可直接播放。
+   */
+  ambientUrls: {
+    wave: '',
+    rain: '',
+    wind: '',
+  } as Record<'wave' | 'rain' | 'wind', string>,
+
+  /**
+   * 可选：时间胶囊到期一次性订阅消息模板 ID。
+   * 在微信公众平台 → 功能 → 订阅消息 选用模板后填入此处；留空则不弹出订阅申请。
+   */
+  capsuleTemplateId: '',
+
   /** 单条小笺字数上限 */
   maxContentLength: 2000,
   /** 单条小笺配图上限 */

@@ -1,3 +1,4 @@
+import { getSolarTerm } from '../utils/solarTerm';
 import { Ctx2D, roundRect } from './base';
 
 export interface Region {
@@ -21,12 +22,20 @@ export interface CardTemplate {
   background(ctx: Ctx2D, w: number, h: number, rng: () => number, region: Region): void;
 }
 
+/** 轻量纸纹：固定 2 档透明度批量绘制，避免频繁修改 globalAlpha 导致移动端 Canvas 卡顿 */
 function paperGrain(ctx: Ctx2D, w: number, h: number, rng: () => number, color: string, density: number): void {
   ctx.fillStyle = color;
-  const count = Math.floor((w * h) / density);
-  for (let i = 0; i < count; i++) {
-    ctx.globalAlpha = 0.03 + rng() * 0.06;
-    const r = 0.6 + rng() * 1.6;
+  const total = Math.min(360, Math.max(120, Math.floor((w * h) / (density * 8))));
+  const half = Math.floor(total / 2);
+
+  ctx.globalAlpha = 0.04;
+  for (let i = 0; i < half; i++) {
+    const r = 1.0 + rng() * 1.4;
+    ctx.fillRect(rng() * w, rng() * h, r, r);
+  }
+  ctx.globalAlpha = 0.075;
+  for (let i = half; i < total; i++) {
+    const r = 0.8 + rng() * 1.2;
     ctx.fillRect(rng() * w, rng() * h, r, r);
   }
   ctx.globalAlpha = 1;
@@ -239,7 +248,293 @@ const minimal: CardTemplate = {
   },
 };
 
-export const TEMPLATES: CardTemplate[] = [xuan, cloudTpl, grid, night, minimal];
+/** 节气限定笺：随二十四节气与四季自动切换色彩与意象 */
+type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter';
+
+const SPRING_TERMS = ['立春', '雨水', '惊蛰', '春分', '清明', '谷雨'];
+const SUMMER_TERMS = ['立夏', '小满', '芒种', '夏至', '小暑', '大暑'];
+const AUTUMN_TERMS = ['立秋', '处暑', '白露', '秋分', '寒露', '霜降'];
+
+function seasonPalette(termName: string): {
+  season: SeasonKey;
+  top: string;
+  bottom: string;
+  accent: string;
+  ink: string;
+  meta: string;
+} {
+  if (SPRING_TERMS.indexOf(termName) >= 0) {
+    return {
+      season: 'spring',
+      top: '#E8F2E8',
+      bottom: '#F8F6EE',
+      accent: '#7D9E7A',
+      ink: '#28332B',
+      meta: '#6A826B',
+    };
+  }
+  if (SUMMER_TERMS.indexOf(termName) >= 0) {
+    return {
+      season: 'summer',
+      top: '#E5F2F2',
+      bottom: '#F8F7F1',
+      accent: '#6E9CA0',
+      ink: '#233336',
+      meta: '#5F8286',
+    };
+  }
+  if (AUTUMN_TERMS.indexOf(termName) >= 0) {
+    return {
+      season: 'autumn',
+      top: '#F5E9DC',
+      bottom: '#FAF5EC',
+      accent: '#C48B62',
+      ink: '#362A22',
+      meta: '#93735B',
+    };
+  }
+  return {
+    season: 'winter',
+    top: '#E6EEF5',
+    bottom: '#F7F5F0',
+    accent: '#7C9DB2',
+    ink: '#28313A',
+    meta: '#708294',
+  };
+}
+
+function buildSeasonalTemplate(): CardTemplate {
+  const term = getSolarTerm();
+  const pal = seasonPalette(term.name);
+  return {
+    id: 'solar',
+    name: term.name,
+    padX: 132,
+    padTop: 230,
+    padBottom: 160,
+    ink: pal.ink,
+    meta: pal.meta,
+    swatch: pal.top,
+    background(ctx, w, h, rng) {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, pal.top);
+      g.addColorStop(0.55, pal.bottom);
+      g.addColorStop(1, pal.bottom);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // 季节光晕与意象点缀
+      const halo = ctx.createRadialGradient(w * 0.84, 150, 12, w * 0.84, 150, 300);
+      halo.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+      halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, 460);
+
+      if (pal.season === 'winter') {
+        // 轻雪微粒
+        ctx.fillStyle = '#FFFFFF';
+        for (let i = 0; i < 42; i++) {
+          ctx.globalAlpha = 0.25 + rng() * 0.55;
+          ctx.beginPath();
+          ctx.arc(rng() * w, rng() * (h * 0.45), 2 + rng() * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (pal.season === 'summer') {
+        // 水面涟漪
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 2;
+        [72, 118, 166].forEach((r, idx) => {
+          ctx.globalAlpha = 0.14 - idx * 0.03;
+          ctx.beginPath();
+          ctx.arc(w - 130, 140, r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      } else {
+        // 春花 / 秋叶轻散点
+        ctx.fillStyle = pal.accent;
+        for (let i = 0; i < 28; i++) {
+          ctx.globalAlpha = 0.12 + rng() * 0.2;
+          ctx.beginPath();
+          ctx.arc(rng() * w, rng() * (h * 0.35), 3 + rng() * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 细框与右上角节气签标
+      ctx.strokeStyle = pal.accent;
+      ctx.globalAlpha = 0.26;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56, 56, w - 112, h - 112);
+      ctx.globalAlpha = 1;
+
+      const badgeText = `${term.name} · 节气`;
+      ctx.save();
+      ctx.font = 'normal 26px "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif';
+      const textW = ctx.measureText(badgeText).width;
+      const pillW = Math.max(188, Math.ceil(textW + 64));
+      const pillH = 58;
+      const px = w - 56 - 44 - pillW;
+      const py = 56 + 44;
+      roundRect(ctx, px, py, pillW, pillH, pillH / 2);
+      ctx.fillStyle = pal.accent;
+      ctx.globalAlpha = 0.16;
+      ctx.fill();
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = pal.meta;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeText, px + pillW / 2, py + pillH / 2);
+      ctx.restore();
+
+      paperGrain(ctx, w, h, rng, pal.meta, 850);
+    },
+  };
+}
+
+const solar: CardTemplate = buildSeasonalTemplate();
+
+/** 登岛船票：两侧半圆撕口 + 虚线 + 渡口票头与随机四位编号 */
+const ticket: CardTemplate = {
+  id: 'ticket',
+  name: '船票',
+  padX: 136,
+  padTop: 280,
+  padBottom: 170,
+  ink: '#2B3034',
+  meta: '#7B8589',
+  swatch: '#F3ECE0',
+  background(ctx, w, h, rng) {
+    const outerBg = '#DFE6E2';
+    const paperBg = '#F5EFE2';
+    const notchY = 200;
+    const notchR = 26;
+
+    // 外底色
+    ctx.fillStyle = outerBg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 居中圆角票纸
+    ctx.save();
+    roundRect(ctx, 48, 48, w - 96, h - 96, 28);
+    ctx.fillStyle = paperBg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(43, 48, 52, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(48, 48);
+    paperGrain(ctx, w - 96, h - 96, rng, '#7B8589', 900);
+    ctx.restore();
+
+    // 两侧打孔缺口（用外底色遮出半圆）
+    ctx.fillStyle = outerBg;
+    ctx.beginPath();
+    ctx.arc(48, notchY, notchR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(w - 48, notchY, notchR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 缺口内边缘淡描边
+    ctx.strokeStyle = 'rgba(43, 48, 52, 0.1)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(48, notchY, notchR, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w - 48, notchY, notchR, Math.PI / 2, Math.PI * 1.5);
+    ctx.stroke();
+
+    // 横向虚线撕口
+    ctx.save();
+    ctx.strokeStyle = 'rgba(123, 133, 137, 0.45)';
+    ctx.lineWidth = 2.5;
+    for (let x = 94; x < w - 94; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, notchY);
+      ctx.lineTo(Math.min(x + 12, w - 94), notchY);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 顶部票头与编号
+    const ticketNo = String(Math.floor(1000 + rng() * 9000));
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#5D6B68';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 26px "Songti SC", "STSong", "Noto Serif CJK SC", serif';
+    ctx.fillText('BOARDING PASS · 云屿渡口', 110, 128);
+    ctx.fillStyle = '#B5473A';
+    ctx.textAlign = 'right';
+    ctx.font = 'normal 28px "Courier New", monospace';
+    ctx.fillText(`NO.${ticketNo}`, w - 110, 128);
+    ctx.restore();
+
+    // 底部票根装饰线（上移并收窄左侧条形码，避开居中水印 云 屿 小 笺）
+    ctx.fillStyle = 'rgba(123, 133, 137, 0.28)';
+    ctx.fillRect(110, h - 124, w - 220, 2);
+    for (let i = 0; i < 15; i++) {
+      const bw = i % 3 === 0 ? 6 : 3;
+      ctx.fillRect(110 + i * 12, h - 104, bw, 16);
+    }
+  },
+};
+
+/** 拍立得：浅灰米桌面 + 居中拍立得白框 + 宽留白下巴 */
+const polaroid: CardTemplate = {
+  id: 'polaroid',
+  name: '拍立得',
+  padX: 136,
+  padTop: 150,
+  padBottom: 220,
+  ink: '#2E3236',
+  meta: '#8A9096',
+  swatch: '#FFFFFF',
+  background(ctx, w, h, rng) {
+    // 桌面浅灰米底
+    ctx.fillStyle = '#E9E4DA';
+    ctx.fillRect(0, 0, w, h);
+
+    // 柔和分层投影
+    ctx.save();
+    roundRect(ctx, 64, 68, w - 112, h - 112, 12);
+    ctx.fillStyle = 'rgba(60, 56, 50, 0.08)';
+    ctx.fill();
+    roundRect(ctx, 56, 56, w - 112, h - 112, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(46, 50, 54, 0.08)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // 内部上方浅米相纸框区
+    const innerX = 96;
+    const innerY = 100;
+    const innerW = w - 192;
+    const innerH = Math.max(240, h - 320);
+    ctx.save();
+    ctx.fillStyle = '#F9F7F3';
+    ctx.fillRect(innerX, innerY, innerW, innerH);
+    ctx.strokeStyle = 'rgba(46, 50, 54, 0.07)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(innerX, innerY, innerW, innerH);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(innerX, innerY);
+    paperGrain(ctx, innerW, innerH, rng, '#8A9096', 1400);
+    ctx.restore();
+  },
+};
+
+export const TEMPLATES: CardTemplate[] = [xuan, cloudTpl, grid, night, minimal, solar, ticket, polaroid];
 
 export function getTemplate(id: string): CardTemplate {
   return TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];

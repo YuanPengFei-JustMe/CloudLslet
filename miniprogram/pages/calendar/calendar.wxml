@@ -70,3 +70,5 @@
     <view class="serif note-excerpt">{{item.excerpt}}</view>
   </view>
 </view>
+
+<lock-screen />

@@ -1,0 +1,23 @@
+<view class="ambient-wrap {{open ? 'expanded' : ''}}">
+  <view class="row between ambient-bar" bindtap="onToggleOpen">
+    <view class="row ambient-left">
+      <view class="wave-dot {{playing ? 'on' : ''}}"></view>
+      <text class="ambient-title {{playing ? 'ink' : 'muted'}}">{{playing ? '正在伴听 · ' + (trackId === 'wave' ? '海浪' : trackId === 'rain' ? '细雨' : '林风') : '岛屿白噪音'}}</text>
+    </view>
+    <view class="ambient-action {{playing ? 'on' : ''}}">{{open ? '收起' : (playing ? '切换' : '伴听写字')}}</view>
+  </view>
+
+  <view wx:if="{{open}}" class="row ambient-tracks">
+    <view
+      wx:for="{{tracks}}"
+      wx:key="id"
+      class="track-chip {{playing && trackId === item.id ? 'active' : ''}}"
+      bindtap="onPick"
+      data-id="{{item.id}}"
+    >
+      <view class="track-name">{{item.name}}</view>
+      <view class="track-desc">{{item.desc}}</view>
+    </view>
+    <view wx:if="{{playing}}" class="stop-chip small muted" bindtap="onStop">静音</view>
+  </view>
+</view>

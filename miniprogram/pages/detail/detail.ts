@@ -1,4 +1,5 @@
 import { getTrustedNow, nowTrustedSync } from '../../services/clock';
+import { suppressNextHide } from '../../services/lock';
 import { moodMeta, weatherMeta } from '../../services/meta';
 import { daysUntilUnlock, getCapsuleState, noteRepo } from '../../services/noteRepo';
 import { CapsuleState, Note } from '../../services/types';
@@ -86,7 +87,10 @@ Page({
   onPreviewImage(e: WechatMiniprogram.BaseEvent) {
     const current = e.currentTarget.dataset.url as string;
     const urls = this.data.note ? this.data.note.images : [];
-    if (urls.length) wx.previewImage({ current, urls });
+    if (urls.length) {
+      suppressNextHide();
+      wx.previewImage({ current, urls });
+    }
   },
 
   onStudio() {

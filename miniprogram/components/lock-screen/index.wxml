@@ -1,0 +1,45 @@
+<view wx:if="{{show}}" class="lock-mask" catchtouchmove="noop">
+  <view wx:if="{{mode !== 'guard'}}" class="lock-close" bindtap="onCancel">取消</view>
+  <view class="lock-inner">
+
+    <image class="lock-logo" src="/assets/logo.png" mode="aspectFill" />
+    <view class="lock-title serif">{{title}}</view>
+    <view class="lock-hint small faint">{{hint}}</view>
+
+    <view class="dots-row {{shake ? 'shake' : ''}}">
+      <view
+        wx:for="{{dots}}"
+        wx:key="*this"
+        class="pin-dot {{input.length > item ? 'filled' : ''}}"
+      ></view>
+    </view>
+
+    <view class="lock-err small">{{errorText || ' '}}</view>
+
+    <view class="keypad">
+      <view
+        wx:for="{{keys}}"
+        wx:key="*this"
+        class="key"
+        hover-class="key-hover"
+        bindtap="onPressKey"
+        data-key="{{item}}"
+      >{{item}}</view>
+
+      <view
+        wx:if="{{mode === 'guard' && canBio}}"
+        class="key key-fn"
+        hover-class="key-hover"
+        bindtap="onBioUnlock"
+      >{{bioMode === 'facial' ? '面容' : '指纹'}}</view>
+      <view wx:else class="key key-empty"></view>
+
+      <view class="key" hover-class="key-hover" bindtap="onPressKey" data-key="0">0</view>
+      <view class="key key-fn" hover-class="key-hover" bindtap="onDelete">删除</view>
+    </view>
+
+    <view wx:if="{{mode === 'guard'}}" class="lock-forgot small faint" bindtap="onForgot">
+      忘记暗号？
+    </view>
+  </view>
+</view>

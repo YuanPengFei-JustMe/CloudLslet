@@ -1,0 +1,13 @@
+{
+  "name": "wipeMyData",
+  "version": "1.0.0",
+  "description": "云屿小笺 - 清除当前用户在云端的全部个人数据（小笺备份与慢递提醒）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "sax": "1.4.1"
+  },
+  "overrides": {
+    "sax": "1.4.1"
+  }
+}

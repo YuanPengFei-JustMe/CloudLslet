@@ -10,6 +10,16 @@ import { dayKey, uid } from '../utils/util';
  */
 const INDEX_KEY = 'yx:index:v1';
 const NOTE_PREFIX = 'yx:note:';
+const TOMBSTONE_KEY = 'yx:deleted:v1';
+
+function readTombstones(): Record<string, number> {
+  const m = wx.getStorageSync(TOMBSTONE_KEY);
+  return m && typeof m === 'object' ? (m as Record<string, number>) : {};
+}
+
+function writeTombstones(map: Record<string, number>): void {
+  wx.setStorageSync(TOMBSTONE_KEY, map);
+}
 
 function readIndex(): string[] {
   const ids = wx.getStorageSync(INDEX_KEY);
@@ -116,11 +126,52 @@ export const noteRepo = {
     if (note) removeFiles(note.images);
     wx.removeStorageSync(NOTE_PREFIX + id);
     writeIndex(readIndex().filter((x) => x !== id));
+    const map = readTombstones();
+    map[id] = Date.now();
+    writeTombstones(map);
+  },
+
+  /** 静默删除（云端同步下行删除时调用，避免覆盖远端时间戳） */
+  removeLocalOnly(id: string, deletedAt = Date.now()): void {
+    const note = readNote(id);
+    if (note) removeFiles(note.images);
+    wx.removeStorageSync(NOTE_PREFIX + id);
+    writeIndex(readIndex().filter((x) => x !== id));
+    const map = readTombstones();
+    map[id] = deletedAt;
+    writeTombstones(map);
+  },
+
+  /** 从云端合并写入单条小笺（保留本机已有配图） */
+  upsertFromCloud(incoming: Omit<Note, 'images'>): void {
+    const existing = readNote(incoming.id);
+    const note: Note = {
+      ...incoming,
+      images: existing ? existing.images : [],
+    };
+    writeNote(note);
+    if (!existing) {
+      const ids = readIndex();
+      if (ids.indexOf(note.id) < 0) {
+        ids.push(note.id);
+        writeIndex(ids);
+      }
+    }
+    const map = readTombstones();
+    if (map[note.id]) {
+      delete map[note.id];
+      writeTombstones(map);
+    }
+  },
+
+  tombstones(): Record<string, number> {
+    return readTombstones();
   },
 
   clearAll(): void {
     readIndex().forEach((id) => wx.removeStorageSync(NOTE_PREFIX + id));
     wx.removeStorageSync(INDEX_KEY);
+    wx.removeStorageSync(TOMBSTONE_KEY);
     removeAllFiles();
   },
 

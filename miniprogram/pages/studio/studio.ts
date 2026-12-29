@@ -4,11 +4,12 @@ import { CARD_WIDTH, CardLayout, CardOptions, drawCard, layoutCard } from '../..
 import { SealStyle } from '../../canvas/seal';
 import { TEMPLATES } from '../../canvas/templates';
 import { CONFIG } from '../../config';
+import { suppressNextHide } from '../../services/lock';
 import { noteRepo } from '../../services/noteRepo';
 import { blockedMessage, checkText } from '../../services/security';
 import { chineseDate } from '../../utils/util';
 
-const PREVIEW_WIDTH_RPX = 560;
+const PREVIEW_WIDTH_RPX = 490;
 
 const FONT_SIZES = [
   { label: '小', value: 38 },
@@ -30,6 +31,8 @@ interface StudioInstance {
   _layout: CardLayout | null;
   _photoImg: CanvasImageLike | null;
   _timer: number | null;
+  _renderSeq: number;
+  _unloaded: boolean;
 }
 
 function safeDecode(v?: string): string {
@@ -48,6 +51,7 @@ Page({
     dateText: chineseDate(Date.now()),
     photoPath: '',
     includePhoto: false,
+    activeTab: 'paper' as 'paper' | 'layout' | 'seal',
     templateId: TEMPLATES[0].id,
     templates: TEMPLATES.map((t) => ({ id: t.id, name: t.name, swatch: t.swatch })),
     fontSize: 44,
@@ -62,6 +66,7 @@ Page({
     editTextOpen: false,
     previewWidthRpx: PREVIEW_WIDTH_RPX,
     previewHeightRpx: Math.round((PREVIEW_WIDTH_RPX * 1440) / CARD_WIDTH),
+    previewSrc: '',
     truncated: false,
     exporting: false,
     maxLen: CONFIG.maxContentLength,
@@ -74,18 +79,27 @@ Page({
     self._layout = null;
     self._photoImg = null;
     self._timer = null;
+    self._renderSeq = 0;
+    self._unloaded = false;
 
     if (query.id) {
       const note = noteRepo.get(query.id);
       if (note) {
         const photoPath = note.images[0] || '';
+        const text = note.content || '';
+        let signature = '';
+        const m = /(?:^|\n)\s*[—–-]{2,}\s*(?:摘自)?\s*([^\n]{1,18})/.exec(text);
+        if (m && m[1]) {
+          signature = m[1].trim();
+        }
         this.setData({
-          text: note.content || '',
+          text,
           title: note.prompt || '',
           dateText: chineseDate(note.createdAt),
+          signature,
           photoPath,
           includePhoto: !!photoPath,
-          editTextOpen: !note.content,
+          editTextOpen: !text,
         });
         return;
       }
@@ -101,8 +115,8 @@ Page({
       return;
     }
 
-    // 首页「摘一段制笺」入口：直接展开文案输入框
-    this.setData({ editTextOpen: true });
+    // 首页「摘一段制笺」入口：切到排版页并展开文案输入框
+    this.setData({ activeTab: 'layout', editTextOpen: true });
   },
 
   onReady() {
@@ -111,6 +125,7 @@ Page({
 
   onUnload() {
     const self = this as unknown as StudioInstance;
+    self._unloaded = true;
     if (self._timer) clearTimeout(self._timer);
   },
 
@@ -119,9 +134,10 @@ Page({
       .select('#card-canvas')
       .fields({ node: true, size: true })
       .exec((res) => {
+        const self = this as unknown as StudioInstance;
+        if (self._unloaded) return;
         const node = res && res[0] && (res[0].node as CanvasNode | undefined);
         if (!node) return;
-        const self = this as unknown as StudioInstance;
         self._canvas = node;
         self._ctx = node.getContext('2d');
 
@@ -132,7 +148,7 @@ Page({
         }
 
         ensureCardFont().then((loaded) => {
-          if (loaded) this.renderNow();
+          if (loaded && !self._unloaded) this.renderNow();
         });
       });
   },
@@ -187,39 +203,81 @@ Page({
     self._timer = setTimeout(() => {
       self._timer = null;
       this.renderNow();
-    }, 160) as unknown as number;
+    }, 180) as unknown as number;
   },
 
-  renderNow(): Promise<CardLayout | null> {
+  exportCanvasImage(layout: CardLayout): Promise<string> {
     const self = this as unknown as StudioInstance;
-    if (!self._canvas || !self._ctx) return Promise.resolve(null);
+    return new Promise((resolve, reject) => {
+      if (!self._canvas) {
+        reject(new Error('canvas_not_ready'));
+        return;
+      }
+      wx.canvasToTempFilePath({
+        canvas: self._canvas as unknown as WechatMiniprogram.Canvas,
+        destWidth: layout.width,
+        destHeight: layout.height,
+        fileType: 'png',
+        quality: 1,
+        success: (res) => resolve(res.tempFilePath),
+        fail: reject,
+      });
+    });
+  },
 
+  /** 在离屏 Canvas 上绘制并输出临时图供纯 WebView <image> 展示，彻底避免同层 Canvas 抢先浮现 */
+  async renderNow(): Promise<string> {
+    const self = this as unknown as StudioInstance;
+    if (!self._canvas || !self._ctx || self._unloaded) return '';
+
+    const seq = ++self._renderSeq;
     const opts = this.buildOptions();
     const layout = layoutCard(self._ctx, opts);
     self._layout = layout;
 
     const previewHeightRpx = Math.round((PREVIEW_WIDTH_RPX * layout.height) / layout.width);
-    const paint = () => {
-      if (!self._canvas || !self._ctx) return;
-      self._canvas.width = layout.width;
-      self._canvas.height = layout.height;
-      drawCard(self._ctx, opts, layout);
-    };
+    if (
+      previewHeightRpx !== this.data.previewHeightRpx ||
+      layout.truncated !== this.data.truncated
+    ) {
+      await new Promise<void>((resolve) => {
+        this.setData({ previewHeightRpx, truncated: layout.truncated }, () => resolve());
+      });
+    }
 
-    return new Promise((resolve) => {
-      if (
-        previewHeightRpx !== this.data.previewHeightRpx ||
-        layout.truncated !== this.data.truncated
-      ) {
-        this.setData({ previewHeightRpx, truncated: layout.truncated }, () => {
-          paint();
-          resolve(layout);
-        });
-      } else {
-        paint();
-        resolve(layout);
-      }
-    });
+    if (self._unloaded || seq !== self._renderSeq || !self._canvas || !self._ctx) return '';
+
+    self._canvas.width = layout.width;
+    self._canvas.height = layout.height;
+    drawCard(self._ctx, opts, layout);
+
+    try {
+      const filePath = await this.exportCanvasImage(layout);
+      if (self._unloaded || seq !== self._renderSeq) return '';
+      this.setData({ previewSrc: filePath });
+      return filePath;
+    } catch (e) {
+      console.warn('[studio] preview render failed', e);
+      return '';
+    }
+  },
+
+  onSwitchTab(e: WechatMiniprogram.BaseEvent) {
+    const tab = e.currentTarget.dataset.tab as 'paper' | 'layout' | 'seal';
+    if (tab && tab !== this.data.activeTab) {
+      this.setData({ activeTab: tab });
+    }
+  },
+
+  async onPreviewFull() {
+    let src = this.data.previewSrc;
+    if (!src) {
+      src = await this.renderNow();
+    }
+    if (src) {
+      suppressNextHide();
+      wx.previewImage({ current: src, urls: [src] });
+    }
   },
 
   onToggleEditText() {
@@ -232,6 +290,7 @@ Page({
   },
 
   onChoosePhoto() {
+    suppressNextHide();
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
@@ -316,9 +375,11 @@ Page({
       return;
     }
 
+    let needRerender = !this.data.previewSrc;
     if (self._timer) {
       clearTimeout(self._timer);
       self._timer = null;
+      needRerender = true;
     }
 
     this.setData({ exporting: true });
@@ -335,27 +396,12 @@ Page({
         return;
       }
 
-      const layout = await this.renderNow();
-      if (!layout || !self._canvas) {
+      const filePath = needRerender ? await this.renderNow() : this.data.previewSrc;
+      if (!filePath) {
         wx.hideLoading();
+        wx.showToast({ title: '生成失败，请重试', icon: 'none' });
         return;
       }
-
-      const filePath = await new Promise<string>((resolve, reject) => {
-        wx.canvasToTempFilePath({
-          canvas: self._canvas as unknown as WechatMiniprogram.Canvas,
-          x: 0,
-          y: 0,
-          width: layout.width,
-          height: layout.height,
-          destWidth: layout.width,
-          destHeight: layout.height,
-          fileType: 'png',
-          quality: 1,
-          success: (res) => resolve(res.tempFilePath),
-          fail: reject,
-        });
-      });
 
       await new Promise<void>((resolve, reject) => {
         wx.saveImageToPhotosAlbum({
@@ -381,7 +427,10 @@ Page({
           content: '请在设置中开启「保存到相册」，再保存这张信笺。',
           confirmText: '去开启',
           success: (res) => {
-            if (res.confirm) wx.openSetting({});
+            if (res.confirm) {
+              suppressNextHide();
+              wx.openSetting({});
+            }
           },
         });
         return;
