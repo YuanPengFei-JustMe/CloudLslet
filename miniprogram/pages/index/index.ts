@@ -19,6 +19,7 @@ interface NoteVM {
   moodLabel: string;
   tags: string[];
   thumb: string;
+  isReply: boolean;
   capsuleState: CapsuleState;
   remainDays: number;
 }
@@ -30,7 +31,7 @@ interface GroupVM {
 
 interface EchoVM {
   id: string;
-  yearsAgo: number;
+  label: string;
   excerpt: string;
 }
 
@@ -53,6 +54,7 @@ function toVM(n: Note, now: number): NoteVM {
     moodLabel: !hidden && m ? m.label : '',
     tags: hidden ? [] : n.tags.slice(0, 3),
     thumb: hidden ? '' : n.images[0] || '',
+    isReply: !!n.parentId,
     capsuleState: state,
     remainDays: daysUntilUnlock(n, now),
   };
@@ -64,11 +66,13 @@ Page({
     greeting: '',
     todayText: '',
     termName: '',
+    termIsToday: false,
     termNote: '',
     termBadge: '',
     quoteText: '',
     quoteFrom: '',
     prompt: '',
+    todayTab: 0, // 0: 每日日签, 1: 今日一问
     total: 0,
     hasCapsule: false,
     allTags: [] as string[],
@@ -77,7 +81,9 @@ Page({
     keyword: '',
     almanacYear: 0,
     groups: [] as GroupVM[],
-    echo: null as EchoVM | null,
+    echoList: [] as EchoVM[],
+    echoIndex: 0,
+    currentEcho: null as EchoVM | null,
   },
 
   onLoad() {
@@ -103,8 +109,9 @@ Page({
     const q = quoteOfDay(now);
     this.setData({
       termName: term.name,
+      termIsToday: term.isToday,
       termNote: term.note,
-      termBadge: term.isToday ? `今日 · ${term.name}` : `${term.name} · 距${term.nextName} ${term.daysToNext} 天`,
+      termBadge: term.isToday ? `今日 · ${term.name}` : `${term.name}季 · 距${term.nextName} ${term.daysToNext} 天`,
       quoteText: q.text,
       quoteFrom: quoteAttribution(q),
       prompt: this.data.prompt || promptOfDay(now),
@@ -156,14 +163,16 @@ Page({
       g.items.push(toVM(n, trustedNow));
     });
 
-    const past = noteRepo.onThisDay(allNotes, now)[0];
-    const echo: EchoVM | null = past
-      ? {
-          id: past.id,
-          yearsAgo: now.getFullYear() - new Date(past.createdAt).getFullYear(),
-          excerpt: excerpt(past.content, 60),
-        }
-      : null;
+    const mem = noteRepo.memoryEchoes(allNotes, now);
+    const echoList: EchoVM[] = mem
+      ? mem.items.map((it) => ({
+          id: it.note.id,
+          label: it.label,
+          excerpt: excerpt(it.note.content, 48) || '（一张图片小笺）',
+        }))
+      : [];
+    const echoIndex = echoList.length ? this.data.echoIndex % echoList.length : 0;
+    const currentEcho = echoList.length ? echoList[echoIndex] : null;
 
     // 岁末年初（12 月与 1 月）在首页展示年度回顾入口
     const mNow = now.getMonth() + 1;
@@ -184,7 +193,32 @@ Page({
       activeFilter,
       almanacYear,
       groups,
-      echo,
+      echoList,
+      echoIndex,
+      currentEcho,
+    });
+  },
+
+  onSwitchTodayTab(e: WechatMiniprogram.BaseEvent) {
+    const tab = Number(e.currentTarget.dataset.tab);
+    if (tab !== this.data.todayTab) {
+      this.setData({ todayTab: tab });
+    }
+  },
+
+  onTodaySwiperChange(e: WechatMiniprogram.SwiperChange) {
+    const current = Number(e.detail.current);
+    if (current !== this.data.todayTab) {
+      this.setData({ todayTab: current });
+    }
+  },
+
+  onNextEcho() {
+    if (this.data.echoList.length <= 1) return;
+    const next = (this.data.echoIndex + 1) % this.data.echoList.length;
+    this.setData({
+      echoIndex: next,
+      currentEcho: this.data.echoList[next],
     });
   },
 
@@ -226,7 +260,8 @@ Page({
       url:
         `/pages/studio/studio?text=${encodeURIComponent(this.data.quoteText)}` +
         `&signature=${encodeURIComponent(this.data.quoteFrom)}` +
-        `&title=${encodeURIComponent(title)}`,
+        `&title=${encodeURIComponent(title)}` +
+        `&publicQuote=1`,
     });
   },
 
@@ -256,11 +291,11 @@ Page({
   },
 
   onCalendar() {
-    wx.switchTab({ url: '/pages/calendar/calendar' });
+    wx.redirectTo({ url: '/pages/calendar/calendar' });
   },
 
   onMine() {
-    wx.switchTab({ url: '/pages/mine/mine' });
+    wx.redirectTo({ url: '/pages/mine/mine' });
   },
 
   onAvatarError() {

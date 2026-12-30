@@ -16,6 +16,7 @@
       <view class="small muted seal-meta">封存于 {{dateText}}</view>
       <view class="small muted seal-meta">将于 {{unlockDateText}} 开启</view>
       <view class="small faint seal-quote">时间到了，这封信会在岛上等你。</view>
+      <view class="btn ghost cal-remind-btn" hover-class="btn-hover" bindtap="onAddCalendar">{{calendarAdded ? '已添加到手机日历' : '添加到手机日历提醒'}}</view>
     </view>
 
     <view wx:else class="seal-status">
@@ -32,6 +33,11 @@
   <view wx:else class="card paper">
     <view wx:if="{{capsuleState === 'opened'}}" class="capsule-banner small">
       云屿慢递 · 封存于 {{dateText}}，启封于 {{openedDateText}}
+    </view>
+
+    <view wx:if="{{parentDateText}}" class="parent-link row between" bindtap="onOpenParent">
+      <text class="small muted">回信给 {{parentDateText}} 的慢递</text>
+      <text class="small mist">查看原信 →</text>
     </view>
 
     <view class="meta row between">
@@ -69,14 +75,39 @@
     </view>
   </view>
 
+  <!-- 拆封回信对话链 -->
+  <view wx:if="{{capsuleState === 'opened'}}" class="reply-section">
+    <view class="row between section-title">
+      <text>给过去的回信{{replies.length ? ' · ' + replies.length : ''}}</text>
+      <text class="small seal-action" bindtap="onReplyCapsule">回一句 →</text>
+    </view>
+
+    <view wx:if="{{!replies.length}}" class="card reply-empty" hover-class="btn-hover" bindtap="onReplyCapsule">
+      <view class="small muted">读完这封来自过去的信，想对当时的自己说一句什么？</view>
+    </view>
+
+    <view
+      wx:for="{{replies}}"
+      wx:key="id"
+      class="card reply-item"
+      hover-class="btn-hover"
+      bindtap="onOpenReply"
+      data-id="{{item.id}}"
+    >
+      <view class="small faint reply-date">{{item.dateText}}</view>
+      <view class="serif reply-excerpt">{{item.excerpt}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{capsuleState === 'none' || capsuleState === 'opened'}}" class="detail-actions row between">
+    <view class="btn ghost action-btn" hover-class="btn-hover" bindtap="onEdit">修改</view>
+    <view class="btn action-btn" hover-class="btn-hover" bindtap="onStudio">制成信笺</view>
+  </view>
+
   <view class="delete-wrap">
     <text class="small danger-link" bindtap="onDelete">{{capsuleState === 'sealed' ? '销毁这封慢递' : '删除这张小笺'}}</text>
   </view>
 </view>
 
-<view wx:if="{{note && (capsuleState === 'none' || capsuleState === 'opened')}}" class="bottom-bar row between">
-  <view class="btn ghost half" hover-class="btn-hover" bindtap="onEdit">修改</view>
-  <view class="btn half" hover-class="btn-hover" bindtap="onStudio">制成信笺</view>
-</view>
-
+<privacy-popup />
 <lock-screen />

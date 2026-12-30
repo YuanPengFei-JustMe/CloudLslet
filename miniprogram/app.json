@@ -6,6 +6,7 @@
     "pages/studio/studio",
     "pages/calendar/calendar",
     "pages/almanac/almanac",
+    "pages/stamps/stamps",
     "pages/mine/mine"
   ],
   "window": {
@@ -15,36 +16,11 @@
     "backgroundColor": "#F6F2EA",
     "backgroundTextStyle": "dark"
   },
-  "tabBar": {
-    "color": "#9A9FA3",
-    "selectedColor": "#2F3437",
-    "backgroundColor": "#FCFBF8",
-    "borderStyle": "white",
-    "list": [
-      {
-        "pagePath": "pages/index/index",
-        "text": "小笺",
-        "iconPath": "assets/tab-note.png",
-        "selectedIconPath": "assets/tab-note-active.png"
-      },
-      {
-        "pagePath": "pages/calendar/calendar",
-        "text": "日历",
-        "iconPath": "assets/tab-cal.png",
-        "selectedIconPath": "assets/tab-cal-active.png"
-      },
-      {
-        "pagePath": "pages/mine/mine",
-        "text": "我的",
-        "iconPath": "assets/tab-mine.png",
-        "selectedIconPath": "assets/tab-mine-active.png"
-      }
-    ]
-  },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "usingComponents": {
+    "island-tab-bar": "/components/island-tab-bar/index",
     "privacy-popup": "/components/privacy-popup/index",
     "ambient-pill": "/components/ambient-pill/index",
     "lock-screen": "/components/lock-screen/index"

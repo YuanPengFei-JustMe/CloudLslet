@@ -1,6 +1,8 @@
 .studio-container {
+  min-height: 100vh;
+  background: var(--paper);
   padding-top: 20rpx;
-  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
 }
 
 .stage {
@@ -311,10 +313,9 @@
   color: #fff;
 }
 
-/* 底部操作栏 */
-.studio-bar {
-  padding-top: 32rpx;
-  background: linear-gradient(to top, var(--paper) 72%, rgba(246, 242, 234, 0));
+/* 底部操作按钮（随正常文档流展示，不脱离页面抢先渲染） */
+.export-wrap {
+  margin-top: 36rpx;
 }
 
 .export-btn {

@@ -1,9 +1,12 @@
 /**
  * 今日一问：温和的写作引导
- * 支持从 CloudBase `prompts` 集合按日缓存同步；离线或未建表时使用内置静态题库。
+ * 支持从 CloudBase `prompts` 集合循环分页同步（解决单次上限 20 条，24 小时缓存）；
+ * 离线或未建表时使用内置静态题库。
  */
-const CACHE_KEY = 'yx:cache:prompts:v1';
+const CACHE_KEY = 'yx:cache:prompts:v2';
 const CACHE_TTL = 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 20;
+const MAX_ITEMS = 400;
 
 const BUILTIN_PROMPTS: string[] = [
   '今天让你慢下来的一件小事是什么？',
@@ -36,6 +39,16 @@ const BUILTIN_PROMPTS: string[] = [
   '今天最安静的时刻是在什么时候？',
   '如果可以给自己写一张便签，你会写什么？',
   '最近一次认真看月亮，是什么时候？',
+  '今年最想学会的一件小事是什么？',
+  '今天有没有哪一刻，觉得独处很舒服？',
+  '你收藏最久的一样旧物是什么？',
+  '如果把最近的心情比作一种天气，它会是什么？',
+  '最近一次被陌生人的善意打动是什么时候？',
+  '此刻最想喝的一杯饮品是？',
+  '今天有按时吃饭、好好休息吗？',
+  '有没有一个想去还没去的小城？',
+  '最近让你觉得「幸好坚持了」的一件事是？',
+  '今晚睡前，想跟自己说一句什么？',
 ];
 
 interface CachedPrompts {
@@ -69,7 +82,7 @@ export function randomPrompt(exclude?: string): string {
   return src[Math.floor(Math.random() * src.length)];
 }
 
-/** 异步从 CloudBase `prompts` 集合同步题库（24 小时缓存，失败静默降级） */
+/** 异步从 CloudBase `prompts` 集合循环分页同步题库（24 小时缓存，失败静默降级） */
 export async function syncCloudPrompts(): Promise<boolean> {
   if (!wx.cloud) return false;
   try {
@@ -78,9 +91,16 @@ export async function syncCloudPrompts(): Promise<boolean> {
       return false;
     }
     const db = wx.cloud.database();
-    const res = await db.collection('prompts').limit(100).get();
-    const raw = (res.data || []) as Array<{ text?: string }>;
-    const items = raw
+    const all: Array<{ text?: string }> = [];
+    let skip = 0;
+    while (skip < MAX_ITEMS) {
+      const res = await db.collection('prompts').skip(skip).limit(PAGE_SIZE).get();
+      const batch = (res.data || []) as Array<{ text?: string }>;
+      all.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+      skip += PAGE_SIZE;
+    }
+    const items = all
       .map((r) => (typeof r.text === 'string' ? r.text.trim() : ''))
       .filter(Boolean);
     if (items.length) {

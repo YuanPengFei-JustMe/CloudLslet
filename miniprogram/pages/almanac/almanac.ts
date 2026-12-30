@@ -11,6 +11,7 @@ interface AlmanacInstance {
   _ctx: Ctx2D | null;
   _renderSeq: number;
   _unloaded: boolean;
+  _mountTimer: number | null;
 }
 
 Page({
@@ -19,6 +20,7 @@ Page({
     year: new Date().getFullYear(),
     report: null as YearReport | null,
     exporting: false,
+    canvasMounted: false,
     previewSrc: '',
     previewWidthRpx: 580,
     previewHeightRpx: Math.round((580 * ALMANAC_HEIGHT) / ALMANAC_WIDTH),
@@ -30,6 +32,7 @@ Page({
     self._ctx = null;
     self._renderSeq = 0;
     self._unloaded = false;
+    self._mountTimer = null;
 
     const notes = noteRepo.list();
     const years = availableYears(notes);
@@ -42,6 +45,15 @@ Page({
   },
 
   onReady() {
+    const self = this as unknown as AlmanacInstance;
+    self._mountTimer = setTimeout(() => {
+      self._mountTimer = null;
+      if (self._unloaded) return;
+      this.setData({ canvasMounted: true }, () => this.initCanvas());
+    }, 60) as unknown as number;
+  },
+
+  initCanvas() {
     wx.createSelectorQuery()
       .select('#almanac-canvas')
       .fields({ node: true, size: true })
@@ -63,6 +75,7 @@ Page({
   onUnload() {
     const self = this as unknown as AlmanacInstance;
     self._unloaded = true;
+    if (self._mountTimer) clearTimeout(self._mountTimer);
   },
 
   async renderPoster(): Promise<string> {

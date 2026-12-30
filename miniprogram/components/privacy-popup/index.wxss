@@ -39,9 +39,33 @@
 
 .actions {
   display: flex;
-  justify-content: space-between;
+  gap: 24rpx;
 }
 
-.half {
-  width: 300rpx;
+button.privacy-btn {
+  flex: 1;
+  width: auto !important;
+  min-width: 0;
+  height: 88rpx;
+  margin: 0;
+  padding: 0;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 400;
+  letter-spacing: 4rpx;
+  box-sizing: border-box;
+}
+
+button.privacy-btn.primary {
+  background: #2F3437;
+  color: #FCFBF8;
+}
+
+button.privacy-btn.ghost {
+  background: transparent;
+  color: #2F3437;
+  border: 1rpx solid rgba(47, 52, 55, 0.2);
 }

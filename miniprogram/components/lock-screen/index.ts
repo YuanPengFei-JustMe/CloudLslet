@@ -1,8 +1,9 @@
 import {
+  acquireLockOverlay,
   BioMode,
   checkBiometricSupport,
   isBioEnabled,
-  needsUnlock,
+  releaseLockOverlay,
   subscribeLock,
   unlockSession,
   unsubscribeLock,
@@ -79,8 +80,8 @@ Component({
     detached() {
       const sub = (this as unknown as { _sub?: (l: boolean) => void })._sub;
       if (sub) unsubscribeLock(sub);
-      if (this.data.show && !needsUnlock()) {
-        wx.showTabBar({ animation: false, fail() {} });
+      if (this.data.show) {
+        releaseLockOverlay();
       }
     },
   },
@@ -88,9 +89,9 @@ Component({
   methods: {
     syncTabBar(showing: boolean) {
       if (showing) {
-        wx.hideTabBar({ animation: false, fail() {} });
-      } else if (!needsUnlock()) {
-        wx.showTabBar({ animation: false, fail() {} });
+        acquireLockOverlay();
+      } else {
+        releaseLockOverlay();
       }
     },
 

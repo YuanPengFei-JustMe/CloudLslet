@@ -140,16 +140,6 @@ button.reset::after { border: none; }
 }
 .field:last-child { border-bottom: none; }
 
-.bottom-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  padding: 20rpx 36rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--paper) 70%, rgba(246, 242, 234, 0));
-}
-
 .fab {
   position: fixed;
   right: 40rpx;

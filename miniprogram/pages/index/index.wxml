@@ -2,38 +2,57 @@
   <view class="header row between">
     <view>
       <view class="greet serif">{{greeting}}</view>
-      <view class="small muted">{{todayText}} · {{termName}}</view>
+      <view class="small muted">{{todayText}}{{termIsToday ? ' · 今日' + termName : ''}}</view>
     </view>
     <view class="row header-actions">
       <image class="avatar" src="{{avatarUrl}}" mode="aspectFill" bindtap="onMine" binderror="onAvatarError" />
     </view>
   </view>
 
-  <!-- 每日登岛日签（公版古诗词 + 二十四节气） -->
-  <view class="card daily-card">
-    <view class="row between daily-head">
-      <text class="small faint label">每日日签</text>
+  <!-- 合并后的「今日卡」：左右滑动切换 每日日签 / 今日一问，大幅减负并提升留白 -->
+  <view class="card today-card {{todayTab === 1 ? 'tab-prompt' : ''}}">
+    <view class="row between today-head">
+      <view class="row today-tabs">
+        <text
+          class="today-tab {{todayTab === 0 ? 'active' : ''}}"
+          bindtap="onSwitchTodayTab"
+          data-tab="0"
+        >每日日签</text>
+        <text
+          class="today-tab {{todayTab === 1 ? 'active' : ''}}"
+          bindtap="onSwitchTodayTab"
+          data-tab="1"
+        >今日一问</text>
+      </view>
       <text class="small term-pill">{{termBadge}}</text>
     </view>
-    <view class="daily-quote serif">{{quoteText}}</view>
-    <view class="row between daily-meta">
-      <text class="small faint">{{termNote}}</text>
-      <text class="small muted serif">—— {{quoteFrom}}</text>
-    </view>
-    <view class="row between daily-actions">
-      <text class="small muted action-link" bindtap="onCollectQuote">收入我的小笺</text>
-      <text class="small mist action-link" bindtap="onQuoteStudio">制成日签图 →</text>
-    </view>
-  </view>
 
-  <!-- 今日一问 -->
-  <view class="card prompt-card" bindtap="onWritePrompt" hover-class="btn-hover">
-    <view class="small faint label">今日一问</view>
-    <view class="prompt serif">{{prompt}}</view>
-    <view class="row between prompt-foot">
-      <text class="small muted" catchtap="onShufflePrompt">换一个</text>
-      <text class="small mist">写下回答 →</text>
-    </view>
+    <swiper
+      class="today-swiper"
+      current="{{todayTab}}"
+      duration="260"
+      bindchange="onTodaySwiperChange"
+    >
+      <swiper-item class="today-slide">
+        <view class="daily-quote serif">{{quoteText}}</view>
+        <view class="row between daily-meta">
+          <text class="small faint">{{termNote}}</text>
+          <text class="small muted serif">—— {{quoteFrom}}</text>
+        </view>
+        <view class="row between daily-actions">
+          <text class="small muted action-link" bindtap="onCollectQuote">收入我的小笺</text>
+          <text class="small mist action-link" bindtap="onQuoteStudio">制成日签图 →</text>
+        </view>
+      </swiper-item>
+
+      <swiper-item class="today-slide">
+        <view class="prompt serif" bindtap="onWritePrompt">{{prompt}}</view>
+        <view class="row between daily-actions">
+          <text class="small muted action-link" bindtap="onShufflePrompt">换一个问题</text>
+          <text class="small mist action-link" bindtap="onWritePrompt">写下回答 →</text>
+        </view>
+      </swiper-item>
+    </swiper>
   </view>
 
   <!-- 岁末年初：岛屿年鉴入口 -->
@@ -45,10 +64,13 @@
     <text class="small mist">去翻阅 →</text>
   </view>
 
-  <!-- 那年今日 -->
-  <view wx:if="{{echo}}" class="card echo" bindtap="onOpen" data-id="{{echo.id}}">
-    <view class="small faint">那年今日 · {{echo.yearsAgo}} 年前的你写道</view>
-    <view class="serif echo-text">{{echo.excerpt}}</view>
+  <!-- 往日回声：优先「那年今日」，无数据时降级为「上月今日」，多篇可轮换 -->
+  <view wx:if="{{currentEcho}}" class="echo-line card" bindtap="onOpen" data-id="{{currentEcho.id}}">
+    <view class="row between echo-head">
+      <text class="small faint">{{currentEcho.label}}</text>
+      <text wx:if="{{echoList.length > 1}}" class="small mist" catchtap="onNextEcho">下一篇 ({{echoIndex + 1}}/{{echoList.length}})</text>
+    </view>
+    <view class="serif echo-text">{{currentEcho.excerpt}}</view>
   </view>
 
   <view class="row between list-head">
@@ -133,8 +155,9 @@
         <view class="excerpt serif {{n.capsuleState === 'sealed' ? 'muted' : ''}}">{{n.excerpt}}</view>
         <image wx:if="{{n.thumb}}" class="thumb" src="{{n.thumb}}" mode="aspectFill" lazy-load />
       </view>
-      <view wx:if="{{n.tags.length || n.capsuleState === 'opened'}}" class="row wrap tags">
+      <view wx:if="{{n.tags.length || n.capsuleState === 'opened' || n.isReply}}" class="row wrap tags">
         <text wx:if="{{n.capsuleState === 'opened'}}" class="chip opened-chip">慢递已启</text>
+        <text wx:if="{{n.isReply}}" class="chip reply-chip">回信</text>
         <text wx:for="{{n.tags}}" wx:for-item="t" wx:key="*this" class="chip">#{{t}}</text>
       </view>
     </view>
@@ -143,4 +166,5 @@
 
 <view class="fab" hover-class="btn-hover" bindtap="onWrite">写一笺</view>
 
+<island-tab-bar active="index" />
 <lock-screen />

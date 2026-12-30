@@ -22,14 +22,25 @@ export function isPersisted(path: string): boolean {
   return path.indexOf(DIR) === 0;
 }
 
-/** 将临时图片转存为永久文件，已转存过的路径原样返回 */
+/** 将临时图片转存为永久文件，已转存过的路径原样返回（多级兜底） */
 export function persistImages(paths: string[], noteId: string): string[] {
   ensureDir();
   return paths.map((p, i) => {
     if (isPersisted(p)) return p;
     const target = `${DIR}/${noteId}_${Date.now()}_${i}.${extOf(p)}`;
-    const saved = fs.saveFileSync(p, target);
-    return saved || target;
+    try {
+      fs.copyFileSync(p, target);
+      return target;
+    } catch (_) {
+      /* fallback to saveFileSync */
+    }
+    try {
+      const saved = fs.saveFileSync(p, target);
+      return saved || target;
+    } catch (_) {
+      console.warn('[media] persist fallback to raw path:', p);
+      return p;
+    }
   });
 }
 

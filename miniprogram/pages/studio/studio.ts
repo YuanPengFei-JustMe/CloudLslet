@@ -7,6 +7,7 @@ import { CONFIG } from '../../config';
 import { suppressNextHide } from '../../services/lock';
 import { noteRepo } from '../../services/noteRepo';
 import { blockedMessage, checkText } from '../../services/security';
+import { getHomeWxacodePath } from '../../services/wxacode';
 import { chineseDate } from '../../utils/util';
 
 const PREVIEW_WIDTH_RPX = 490;
@@ -30,7 +31,9 @@ interface StudioInstance {
   _ctx: Ctx2D | null;
   _layout: CardLayout | null;
   _photoImg: CanvasImageLike | null;
+  _qrImg: CanvasImageLike | null;
   _timer: number | null;
+  _mountTimer: number | null;
   _renderSeq: number;
   _unloaded: boolean;
 }
@@ -53,7 +56,9 @@ Page({
     includePhoto: false,
     activeTab: 'paper' as 'paper' | 'layout' | 'seal',
     templateId: TEMPLATES[0].id,
-    templates: TEMPLATES.map((t) => ({ id: t.id, name: t.name, swatch: t.swatch })),
+    templates: TEMPLATES.map((t) => ({ id: t.id, name: t.name, swatch: t.swatch, badgeLabel: t.badgeLabel || '' })),
+    isPublicQuote: false,
+    showQr: false,
     fontSize: 44,
     fontSizes: FONT_SIZES,
     lineHeight: 2.0,
@@ -67,6 +72,7 @@ Page({
     previewWidthRpx: PREVIEW_WIDTH_RPX,
     previewHeightRpx: Math.round((PREVIEW_WIDTH_RPX * 1440) / CARD_WIDTH),
     previewSrc: '',
+    canvasMounted: false,
     truncated: false,
     exporting: false,
     maxLen: CONFIG.maxContentLength,
@@ -78,7 +84,9 @@ Page({
     self._ctx = null;
     self._layout = null;
     self._photoImg = null;
+    self._qrImg = null;
     self._timer = null;
+    self._mountTimer = null;
     self._renderSeq = 0;
     self._unloaded = false;
 
@@ -110,6 +118,7 @@ Page({
         text: safeDecode(query.text),
         title: safeDecode(query.title),
         signature: safeDecode(query.signature),
+        isPublicQuote: query.publicQuote === '1',
         editTextOpen: false,
       });
       return;
@@ -120,13 +129,19 @@ Page({
   },
 
   onReady() {
-    this.initCanvas();
+    const self = this as unknown as StudioInstance;
+    self._mountTimer = setTimeout(() => {
+      self._mountTimer = null;
+      if (self._unloaded) return;
+      this.setData({ canvasMounted: true }, () => this.initCanvas());
+    }, 60) as unknown as number;
   },
 
   onUnload() {
     const self = this as unknown as StudioInstance;
     self._unloaded = true;
     if (self._timer) clearTimeout(self._timer);
+    if (self._mountTimer) clearTimeout(self._mountTimer);
   },
 
   initCanvas() {
@@ -194,7 +209,51 @@ Page({
       watermark: d.watermark,
       fontFamily: cardFontFamily(),
       photo: d.includePhoto ? self._photoImg : null,
+      qrCode: d.isPublicQuote && d.showQr ? self._qrImg : null,
     };
+  },
+
+  async onToggleQr(e: WechatMiniprogram.SwitchChange) {
+    const want = e.detail.value;
+    if (!want) {
+      this.setData({ showQr: false }, () => this.renderNow());
+      return;
+    }
+    const self = this as unknown as StudioInstance;
+    if (self._qrImg) {
+      this.setData({ showQr: true }, () => this.renderNow());
+      return;
+    }
+    wx.showLoading({ title: '获取小程序码', mask: true });
+    const path = await getHomeWxacodePath();
+    wx.hideLoading();
+    if (!path || !self._canvas) {
+      this.setData({ showQr: false });
+      wx.showToast({ title: '暂未获取到小程序码', icon: 'none' });
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      if (!self._canvas) {
+        resolve();
+        return;
+      }
+      const img = self._canvas.createImage();
+      img.onload = () => {
+        self._qrImg = img;
+        resolve();
+      };
+      img.onerror = () => {
+        self._qrImg = null;
+        resolve();
+      };
+      img.src = path;
+    });
+    if (self._qrImg) {
+      this.setData({ showQr: true }, () => this.renderNow());
+    } else {
+      this.setData({ showQr: false });
+      wx.showToast({ title: '小程序码加载失败', icon: 'none' });
+    }
   },
 
   scheduleRender() {

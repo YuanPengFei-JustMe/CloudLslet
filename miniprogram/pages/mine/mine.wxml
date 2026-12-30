@@ -1,6 +1,12 @@
 <view class="container">
   <view class="card hero">
-    <view class="avatar-wrap" hover-class="btn-hover" bindtap="onOpenAvatarSheet">
+    <button
+      class="reset avatar-wrap"
+      hover-class="btn-hover"
+      open-type="chooseAvatar"
+      bindtap="onTapAvatar"
+      bindchooseavatar="onChooseAvatar"
+    >
       <image class="logo" src="{{avatarUrl}}" mode="aspectFill" binderror="onAvatarError" />
       <view class="avatar-badge">
         <view class="cam-icon">
@@ -10,7 +16,8 @@
           </view>
         </view>
       </view>
-    </view>
+    </button>
+    <view wx:if="{{isCustomAvatar}}" class="reset-avatar small faint" bindtap="onResetAvatar">恢复默认图标</view>
     <view class="brand serif">{{brandName}}</view>
     <view class="small muted">{{slogan}}</view>
     <view class="stats row">
@@ -56,6 +63,10 @@
   </view>
 
   <view class="card list shortcut-list">
+    <view class="row between field" hover-class="btn-hover" bindtap="onStamps">
+      <text>节气集章册</text>
+      <text class="small mist">已点亮 {{stampCount}} / 24 →</text>
+    </view>
     <view class="row between field" hover-class="btn-hover" bindtap="onAlmanac">
       <text>岛屿年鉴</text>
       <text class="small mist">生成年度海报 →</text>
@@ -137,31 +148,8 @@
     </view>
     <view class="row between field" hover-class="btn-hover" bindtap="onAbout">
       <text>关于云屿小笺</text>
-      <text class="small faint">v2.1.0 →</text>
+      <text class="small faint">v{{version}} →</text>
     </view>
-  </view>
-</view>
-
-<!-- 更换头像弹层 -->
-<view wx:if="{{avatarSheetOpen}}" class="avatar-mask" catchtouchmove="noop" bindtap="onCloseAvatarSheet">
-  <view class="avatar-sheet" catchtap="noop">
-    <view class="sheet-head small faint">更换小岛头像</view>
-    <button
-      class="reset sheet-item"
-      hover-class="btn-hover"
-      open-type="chooseAvatar"
-      bindchooseavatar="onChooseWechatAvatar"
-    >
-      <view class="sheet-item-title">使用微信头像</view>
-    </button>
-    <view class="sheet-item" hover-class="btn-hover" bindtap="onChooseAlbumAvatar">
-      <view class="sheet-item-title">从相册选择</view>
-    </view>
-    <view wx:if="{{isCustomAvatar}}" class="sheet-item" hover-class="btn-hover" bindtap="onResetAvatar">
-      <view class="sheet-item-title muted">恢复默认云屿图标</view>
-    </view>
-    <view class="sheet-gap"></view>
-    <view class="sheet-cancel" hover-class="btn-hover" bindtap="onCloseAvatarSheet">取消</view>
   </view>
 </view>
 
@@ -187,5 +175,6 @@
 
 <lock-screen mode="setup" visible="{{pinSetupOpen}}" bindcomplete="onPinSetupComplete" bindcancel="onPinSetupCancel" />
 <lock-screen mode="verify" visible="{{pinVerifyOpen}}" bindcomplete="onPinVerifyComplete" bindcancel="onPinVerifyCancel" />
+<island-tab-bar active="mine" />
 <lock-screen />
 <privacy-popup />

@@ -1,0 +1,39 @@
+<view class="container">
+  <view class="card summary-card">
+    <view class="row between summary-head">
+      <view>
+        <view class="serif summary-title">二十四节气集章册</view>
+        <view class="small muted">节气当日写一笺，自动盖下一枚节气印</view>
+      </view>
+      <view class="count-box">
+        <text class="count-num serif">{{unlockedCount}}</text>
+        <text class="small faint"> / {{total}}</text>
+      </view>
+    </view>
+
+    <view class="today-bar row between">
+      <text class="small muted">{{todayIsTerm ? '今日正是 ' + todayTermName + ' · ' + todayTermNote : '当前 ' + todayTermName + ' · 距' + nextTermName + '还有 ' + daysToNext + ' 天'}}</text>
+    </view>
+
+    <view wx:if="{{todayIsTerm && !todayUnlocked}}" class="btn light-btn" hover-class="btn-hover" bindtap="onWriteToday">写一笺点亮今日「{{todayTermName}}」印</view>
+  </view>
+
+  <view class="stamps-grid">
+    <view
+      wx:for="{{stamps}}"
+      wx:key="name"
+      class="stamp-cell {{item.unlocked ? 'unlocked' : ''}} {{item.isToday ? 'is-today' : ''}}"
+      hover-class="btn-hover"
+      bindtap="onTapStamp"
+      data-name="{{item.name}}"
+    >
+      <view
+        class="stamp-seal serif"
+        style="{{item.unlocked ? 'background:' + item.color + ';color:#FAF5EC;border-color:' + item.color : ''}}"
+      >{{item.name}}</view>
+      <view class="stamp-status">{{item.unlocked ? '已集' : (item.isToday ? '今日' : '未至')}}</view>
+    </view>
+  </view>
+</view>
+
+<lock-screen />

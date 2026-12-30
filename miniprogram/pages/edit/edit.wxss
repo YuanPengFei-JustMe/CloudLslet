@@ -1,6 +1,6 @@
 .edit-container {
   padding-top: 20rpx;
-  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
 }
 
 /* 主写笺信纸卡 */
@@ -318,10 +318,9 @@
   line-height: 1.6;
 }
 
-/* 底部操作栏 */
-.edit-bar {
-  padding-top: 32rpx;
-  background: linear-gradient(to top, var(--paper) 72%, rgba(246, 242, 234, 0));
+/* 底部操作按钮（随正常文档流展示，不脱离页面抢先渲染） */
+.save-wrap {
+  margin-top: 32rpx;
 }
 
 .save-btn {
@@ -410,4 +409,51 @@
   width: 360rpx;
   height: 80rpx;
   font-size: 28rpx;
+}
+
+.draft-bar {
+  background: rgba(252, 251, 248, 0.92);
+  border: 1rpx solid rgba(124, 157, 178, 0.22);
+  border-radius: 18rpx;
+  padding: 18rpx 26rpx;
+  margin-bottom: 20rpx;
+}
+
+.draft-actions {
+  gap: 24rpx;
+}
+
+.draft-link {
+  padding: 4rpx 4rpx;
+}
+
+.reply-strip {
+  background: linear-gradient(150deg, #FBF4EE 0%, #F6EFE6 100%);
+  border-left-color: var(--seal);
+}
+
+.reply-tag {
+  font-size: 22rpx;
+  color: var(--seal);
+  letter-spacing: 2rpx;
+}
+
+.stamp-pill {
+  padding: 6rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(181, 71, 58, 0.1);
+  color: var(--seal);
+  margin-bottom: 24rpx;
+}
+
+.echo-actions {
+  width: 100%;
+  gap: 20rpx;
+}
+
+.echo-half {
+  flex: 1;
+  height: 82rpx;
+  font-size: 28rpx;
+  letter-spacing: 2rpx;
 }

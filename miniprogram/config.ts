@@ -36,6 +36,8 @@ export const CONFIG = {
 };
 
 export const BRAND = {
+  /** 对外展示的版本号（与微信后台线上版本保持一致） */
+  version: '1.0.2',
   name: '云屿小笺',
   slogan: '一座只属于你的云上小岛',
   shareTitle: '来云屿，写一封给自己的小笺',

@@ -1,9 +1,16 @@
+import { addCapsuleToCalendar } from '../../services/calendarReminder';
 import { getTrustedNow, nowTrustedSync } from '../../services/clock';
 import { suppressNextHide } from '../../services/lock';
 import { moodMeta, weatherMeta } from '../../services/meta';
 import { daysUntilUnlock, getCapsuleState, noteRepo } from '../../services/noteRepo';
 import { CapsuleState, Note } from '../../services/types';
-import { formatDate, formatTime, weekday } from '../../utils/util';
+import { excerpt, formatDate, formatTime, weekday } from '../../utils/util';
+
+interface ReplyVM {
+  id: string;
+  dateText: string;
+  excerpt: string;
+}
 
 Page({
   data: {
@@ -18,6 +25,9 @@ Page({
     moodLabel: '',
     moodColor: '',
     weatherLabel: '',
+    parentDateText: '',
+    replies: [] as ReplyVM[],
+    calendarAdded: false,
     opening: false,
   },
 
@@ -38,7 +48,8 @@ Page({
 
   loadNote(now: number) {
     if (!this.data.id) return;
-    const note = noteRepo.get(this.data.id);
+    const allNotes = noteRepo.list();
+    const note = allNotes.find((n) => n.id === this.data.id) || null;
     if (!note) {
       wx.showToast({ title: '小笺已不在了', icon: 'none' });
       setTimeout(() => wx.navigateBack(), 500);
@@ -47,6 +58,21 @@ Page({
     const capsuleState = getCapsuleState(note, now);
     const m = moodMeta(note.mood);
     const w = weatherMeta(note.weather);
+
+    let parentDateText = '';
+    if (note.parentId) {
+      const parent = allNotes.find((n) => n.id === note.parentId);
+      if (parent) parentDateText = formatDate(parent.createdAt);
+    }
+
+    const replies: ReplyVM[] =
+      capsuleState === 'opened' || note.kind === 'capsule'
+        ? noteRepo.repliesOf(note.id, allNotes).map((r) => ({
+            id: r.id,
+            dateText: `${formatDate(r.createdAt)} ${formatTime(r.createdAt)}`,
+            excerpt: excerpt(r.content, 64) || '（一张图片回信）',
+          }))
+        : [];
 
     wx.setNavigationBarTitle({
       title: capsuleState === 'sealed' || capsuleState === 'ready' ? '云屿慢递' : '小笺详情',
@@ -63,6 +89,8 @@ Page({
       moodLabel: m ? m.label : '',
       moodColor: m ? m.color : '',
       weatherLabel: w ? w.label : '',
+      parentDateText,
+      replies,
     });
   },
 
@@ -82,6 +110,28 @@ Page({
     } finally {
       this.setData({ opening: false });
     }
+  },
+
+  async onAddCalendar() {
+    const unlockAt = this.data.note && this.data.note.unlockAt;
+    if (!unlockAt || this.data.calendarAdded) return;
+    const ok = await addCapsuleToCalendar(unlockAt);
+    if (ok) this.setData({ calendarAdded: true });
+  },
+
+  onReplyCapsule() {
+    if (!this.data.id) return;
+    wx.navigateTo({ url: `/pages/edit/edit?replyTo=${this.data.id}` });
+  },
+
+  onOpenParent() {
+    const pid = this.data.note && this.data.note.parentId;
+    if (pid) wx.navigateTo({ url: `/pages/detail/detail?id=${pid}` });
+  },
+
+  onOpenReply(e: WechatMiniprogram.BaseEvent) {
+    const id = e.currentTarget.dataset.id as string;
+    if (id) wx.navigateTo({ url: `/pages/detail/detail?id=${id}` });
   },
 
   onPreviewImage(e: WechatMiniprogram.BaseEvent) {

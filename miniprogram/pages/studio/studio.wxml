@@ -23,14 +23,6 @@
     </view>
   </view>
 
-  <!-- 离屏渲染画布（移出视口，仅负责高清绘制与导出） -->
-  <canvas
-    type="2d"
-    id="card-canvas"
-    class="offscreen-canvas"
-    style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
-  />
-
   <!-- 三段式编辑面板：信纸 / 排版 / 落款，减少滚动，方便实时对照预览 -->
   <view class="tab-bar">
     <view
@@ -65,7 +57,7 @@
           <view wx:elif="{{item.id === 'grid'}}" class="sw-tape"></view>
           <view wx:elif="{{item.id === 'night'}}" class="sw-moon"></view>
           <view wx:elif="{{item.id === 'minimal'}}" class="sw-bar"></view>
-          <view wx:elif="{{item.id === 'solar'}}" class="sw-badge">限定</view>
+          <view wx:elif="{{item.id === 'solar'}}" class="sw-badge">{{item.badgeLabel || '限定'}}</view>
           <view wx:elif="{{item.id === 'ticket'}}" class="sw-ticket-line"></view>
           <view wx:elif="{{item.id === 'polaroid'}}" class="sw-pola-frame"></view>
         </view>
@@ -172,14 +164,28 @@
       <text class="field-label">底部水印</text>
       <switch class="mini-switch" checked="{{watermark}}" color="#7C9DB2" bindchange="onToggleWatermark" />
     </view>
+    <view wx:if="{{isPublicQuote}}" class="row between field">
+      <view>
+        <text class="field-label">公版海报小程序码</text>
+      </view>
+      <switch class="mini-switch" checked="{{showQr}}" color="#7C9DB2" bindchange="onToggleQr" />
+    </view>
+  </view>
+  <view class="export-wrap">
+    <view class="btn export-btn" hover-class="btn-hover" bindtap="onExport">
+      {{exporting ? '正在生成…' : '保存到相册'}}
+    </view>
   </view>
 </view>
 
-<view class="bottom-bar studio-bar">
-  <view class="btn export-btn" hover-class="btn-hover" bindtap="onExport">
-    {{exporting ? '正在生成…' : '保存到相册'}}
-  </view>
-</view>
+<!-- 离屏渲染画布（置于页面根级，不受父级透明度过渡影响） -->
+<canvas
+  wx:if="{{canvasMounted}}"
+  type="2d"
+  id="card-canvas"
+  class="offscreen-canvas"
+  style="width: {{previewWidthRpx}}rpx; height: {{previewHeightRpx}}rpx;"
+/>
 
 <lock-screen />
 <privacy-popup />

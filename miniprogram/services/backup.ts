@@ -15,6 +15,7 @@ interface BackupNote {
   weather?: Weather;
   tags: string[];
   prompt?: string;
+  parentId?: string;
   kind: 'note' | 'capsule';
   unlockAt?: number;
   openedAt?: number;
@@ -48,6 +49,7 @@ function toBackupNote(n: Note): BackupNote {
     weather: n.weather,
     tags: n.tags,
     prompt: n.prompt,
+    parentId: n.parentId,
     kind: n.kind,
     unlockAt: n.unlockAt,
     openedAt: n.openedAt,
@@ -100,6 +102,10 @@ function sanitizeNote(raw: unknown): Omit<Note, 'images'> | null {
     : [];
   const prompt =
     typeof r.prompt === 'string' && r.prompt.trim() ? r.prompt.trim().slice(0, 200) : undefined;
+  const parentId =
+    typeof r.parentId === 'string' && r.parentId.trim() && r.parentId.length <= 64
+      ? r.parentId.trim()
+      : undefined;
   const kind: 'note' | 'capsule' = r.kind === 'capsule' ? 'capsule' : 'note';
   const unlockAt =
     kind === 'capsule' && typeof r.unlockAt === 'number' && Number.isFinite(r.unlockAt)
@@ -117,6 +123,7 @@ function sanitizeNote(raw: unknown): Omit<Note, 'images'> | null {
     weather,
     tags,
     prompt,
+    parentId,
     kind,
     unlockAt,
     openedAt,

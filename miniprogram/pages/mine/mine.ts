@@ -9,6 +9,8 @@ import {
   syncWithCloud,
   wipeCloudData,
 } from '../../services/cloudSync';
+import { clearDraft } from '../../services/draft';
+import { clearStamps, countUnlockedStamps } from '../../services/stamps';
 import {
   BioMode,
   checkBiometricSupport,
@@ -70,12 +72,13 @@ Page({
   data: {
     brandName: BRAND.name,
     slogan: BRAND.slogan,
+    version: BRAND.version,
     avatarUrl: DEFAULT_AVATAR,
     isCustomAvatar: false,
-    avatarSheetOpen: false,
     stats: { count: 0, chars: 0, days: 0 } as NoteStats,
     badges: [] as IslandBadge[],
     unlockedBadgeCount: 0,
+    stampCount: 0,
     cloudSyncEnabled: false,
     syncing: false,
     lastSyncText: '尚未同步',
@@ -102,12 +105,14 @@ Page({
     const notes = noteRepo.list();
     const badges = computeBadges(notes, nowTrustedSync());
     const unlockedBadgeCount = badges.filter((b) => b.unlocked).length;
+    const stampCount = countUnlockedStamps(notes);
     this.setData({
       avatarUrl: getAvatar(),
       isCustomAvatar: hasCustomAvatar(),
       stats: noteRepo.stats(notes),
       badges,
       unlockedBadgeCount,
+      stampCount,
       cloudSyncEnabled: isCloudSyncEnabled(),
       lastSyncText: formatSyncTime(getLastSyncAt()),
       lockEnabled: isLockEnabled(),
@@ -127,12 +132,8 @@ Page({
     });
   },
 
-  onOpenAvatarSheet() {
-    this.setData({ avatarSheetOpen: true });
-  },
-
-  onCloseAvatarSheet() {
-    this.setData({ avatarSheetOpen: false });
+  onTapAvatar() {
+    suppressNextHide();
   },
 
   noop() {},
@@ -143,50 +144,27 @@ Page({
     }
   },
 
-  async onChooseWechatAvatar(e: WechatMiniprogram.CustomEvent<{ avatarUrl?: string }>) {
+  async onChooseAvatar(e: WechatMiniprogram.CustomEvent<{ avatarUrl?: string }>) {
     const url = e.detail && e.detail.avatarUrl;
-    this.setData({ avatarSheetOpen: false });
     if (!url) return;
     try {
       const saved = await saveAvatar(url);
       this.setData({ avatarUrl: saved, isCustomAvatar: true });
       wx.showToast({ title: '头像已更新', icon: 'success' });
     } catch (err) {
-      console.error('[mine] choose wechat avatar failed:', err);
+      console.error('[mine] choose avatar failed:', err);
       wx.showToast({ title: '更新头像失败', icon: 'none' });
     }
   },
 
-  onChooseAlbumAvatar() {
-    this.setData({ avatarSheetOpen: false });
-    suppressNextHide();
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      sizeType: ['compressed'],
-      success: async (res) => {
-        const path = res.tempFiles[0] && res.tempFiles[0].tempFilePath;
-        if (!path) return;
-        try {
-          const saved = await saveAvatar(path);
-          this.setData({ avatarUrl: saved, isCustomAvatar: true });
-          wx.showToast({ title: '头像已更新', icon: 'success' });
-        } catch (err) {
-          console.error('[mine] choose album avatar failed:', err);
-          wx.showToast({ title: '更新头像失败', icon: 'none' });
-        }
-      },
-      fail: () => {
-        /* 用户取消 */
-      },
-    });
-  },
-
   onResetAvatar() {
     const def = resetAvatar();
-    this.setData({ avatarUrl: def, isCustomAvatar: false, avatarSheetOpen: false });
+    this.setData({ avatarUrl: def, isCustomAvatar: false });
     wx.showToast({ title: '已恢复默认图标', icon: 'success' });
+  },
+
+  onStamps() {
+    wx.navigateTo({ url: '/pages/stamps/stamps' });
   },
 
   onAlmanac() {
@@ -194,7 +172,7 @@ Page({
   },
 
   onCalendar() {
-    wx.switchTab({ url: '/pages/calendar/calendar' });
+    wx.redirectTo({ url: '/pages/calendar/calendar' });
   },
 
   /* ---------- 小岛暗号锁 ---------- */
@@ -231,13 +209,15 @@ Page({
 
   onPinVerifyComplete() {
     const action = this.data.pinVerifyAction;
-    this.setData({ pinVerifyOpen: false, pinVerifyAction: '' });
     if (action === 'disable') {
       disableLock();
-      this.setData({ lockEnabled: false, bioEnabled: false });
+      this.setData({ pinVerifyOpen: false, pinVerifyAction: '', lockEnabled: false, bioEnabled: false });
       wx.showToast({ title: '暗号锁已关闭', icon: 'success' });
     } else if (action === 'change') {
-      this.setData({ pinSetupOpen: true });
+      // 单次 setData 先开启 setup 再关闭 verify，引用计数平滑过渡不闪 TabBar
+      this.setData({ pinSetupOpen: true, pinVerifyOpen: false, pinVerifyAction: '' });
+    } else {
+      this.setData({ pinVerifyOpen: false, pinVerifyAction: '' });
     }
   },
 
@@ -354,6 +334,8 @@ Page({
         if (!res.confirm) return;
         wx.showLoading({ title: '正在清空', mask: true });
         noteRepo.clearAll();
+        clearDraft();
+        clearStamps();
         disableLock();
         await wipeCloudData();
         wx.hideLoading();
@@ -389,7 +371,7 @@ Page({
   onAbout() {
     wx.showModal({
       title: BRAND.name,
-      content: '版本 v2.1.0\n一款个人记录与图文信笺排版工具，不含社交、交易与信息发布。',
+      content: `版本 v${BRAND.version}\n一款个人记录与图文信笺排版工具，不含社交、交易与信息发布。`,
       showCancel: false,
       confirmText: '好的',
     });

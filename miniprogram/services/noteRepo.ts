@@ -92,6 +92,7 @@ export const noteRepo = {
       weather: draft.weather,
       tags: draft.tags,
       prompt: draft.prompt,
+      parentId: existing ? existing.parentId : draft.parentId,
       kind,
       unlockAt,
       openedAt: existing ? existing.openedAt : undefined,
@@ -195,6 +196,14 @@ export const noteRepo = {
     return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
   },
 
+  /** 某封原信（通常是已启封的时间胶囊）下的全部回信，按时间升序 */
+  repliesOf(parentId: string, notes: Note[] = noteRepo.list()): Note[] {
+    if (!parentId) return [];
+    return notes
+      .filter((n) => n.parentId === parentId)
+      .sort((a, b) => a.createdAt - b.createdAt);
+  },
+
   /** 那年今日：往年同月同日写下的小笺（跳过未拆封的胶囊以免剧透） */
   onThisDay(notes: Note[] = noteRepo.list(), now = new Date()): Note[] {
     const m = now.getMonth();
@@ -207,5 +216,46 @@ export const noteRepo = {
       const t = new Date(n.createdAt);
       return t.getMonth() === m && t.getDate() === d && t.getFullYear() < y;
     });
+  },
+
+  /**
+   * 往日回声：优先返回全部「那年今日」；无数据时自动降级返回「上月今日」。
+   * 跳过未拆封的时间胶囊，避免提前剧透。
+   */
+  memoryEchoes(
+    notes: Note[] = noteRepo.list(),
+    now = new Date(),
+  ): { kind: 'year' | 'month'; items: Array<{ note: Note; label: string }> } | null {
+    const ts = now.getTime();
+    const yearly = noteRepo.onThisDay(notes, now);
+    if (yearly.length) {
+      return {
+        kind: 'year',
+        items: yearly.map((note) => ({
+          note,
+          label: `${now.getFullYear() - new Date(note.createdAt).getFullYear()} 年前的今天`,
+        })),
+      };
+    }
+
+    const prevMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+    const prevYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    const day = now.getDate();
+    const monthly = notes.filter((n) => {
+      const state = getCapsuleState(n, ts);
+      if (state === 'sealed' || state === 'ready') return false;
+      const t = new Date(n.createdAt);
+      return t.getFullYear() === prevYear && t.getMonth() === prevMonth && t.getDate() === day;
+    });
+    if (monthly.length) {
+      return {
+        kind: 'month',
+        items: monthly.map((note) => ({
+          note,
+          label: '上个月的今天',
+        })),
+      };
+    }
+    return null;
   },
 };

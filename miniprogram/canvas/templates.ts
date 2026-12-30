@@ -1,3 +1,4 @@
+import { hasStamp } from '../services/stamps';
 import { getSolarTerm } from '../utils/solarTerm';
 import { Ctx2D, roundRect } from './base';
 
@@ -18,6 +19,8 @@ export interface CardTemplate {
   meta: string;
   /** 预览缩略色块 */
   swatch: string;
+  /** 可选角标文字（如节气信纸：今日 / 已集 / 限定） */
+  badgeLabel?: string;
   /** 绘制背景；region 为正文+落款所在区域 */
   background(ctx: Ctx2D, w: number, h: number, rng: () => number, region: Region): void;
 }
@@ -306,6 +309,7 @@ function seasonPalette(termName: string): {
 function buildSeasonalTemplate(): CardTemplate {
   const term = getSolarTerm();
   const pal = seasonPalette(term.name);
+  const stamped = hasStamp(term.name);
   return {
     id: 'solar',
     name: term.name,
@@ -315,6 +319,7 @@ function buildSeasonalTemplate(): CardTemplate {
     ink: pal.ink,
     meta: pal.meta,
     swatch: pal.top,
+    badgeLabel: term.isToday ? '今日' : stamped ? '已集' : '限定',
     background(ctx, w, h, rng) {
       const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, pal.top);
@@ -387,6 +392,20 @@ function buildSeasonalTemplate(): CardTemplate {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(badgeText, px + pillW / 2, py + pillH / 2);
+      // 节气当日或已集章时，在节气胶囊左侧加一枚朱红小圆章
+      if (term.isToday || stamped) {
+        const sr = 20;
+        const sx = px - 32;
+        const sy = py + pillH / 2;
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = '#B5473A';
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FAF5EC';
+        ctx.font = 'bold 20px "Songti SC", "STSong", serif';
+        ctx.fillText('印', sx, sy + 1);
+      }
       ctx.restore();
 
       paperGrain(ctx, w, h, rng, pal.meta, 850);

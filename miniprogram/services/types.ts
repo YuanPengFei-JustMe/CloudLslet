@@ -12,6 +12,8 @@ export interface Note {
   tags: string[];
   /** 来自「今日一问」的引导问题 */
   prompt?: string;
+  /** 拆封回信关联的原信 ID */
+  parentId?: string;
   kind: 'note' | 'capsule';
   /** 胶囊解锁时间戳（解锁日 00:00:00） */
   unlockAt?: number;
@@ -23,6 +25,7 @@ export interface Note {
 
 export type NoteDraft = Pick<Note, 'content' | 'images' | 'mood' | 'weather' | 'tags' | 'prompt'> & {
   id?: string;
+  parentId?: string;
   kind?: 'note' | 'capsule';
   unlockAt?: number;
 };

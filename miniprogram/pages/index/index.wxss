@@ -1,13 +1,13 @@
 .index-container {
-  padding: 16rpx 36rpx 150rpx;
+  padding: 16rpx 36rpx calc(250rpx + env(safe-area-inset-bottom));
 }
 
 .index-container.is-empty {
-  padding-bottom: 36rpx;
+  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
 }
 
 .header {
-  padding: 8rpx 4rpx 22rpx;
+  padding: 8rpx 4rpx 26rpx;
 }
 
 .greet {
@@ -27,15 +27,40 @@
   box-shadow: 0 6rpx 20rpx rgba(124, 157, 178, 0.35);
 }
 
-.daily-card {
+/* 合并后的「今日卡」（左右滑切换 日签 / 今日一问） */
+.today-card {
   background: linear-gradient(165deg, #FBF9F4 0%, #EFE9DC 100%);
   border: 1rpx solid rgba(139, 112, 84, 0.14);
-  padding: 26rpx 30rpx;
+  padding: 26rpx 30rpx 22rpx;
+  margin-bottom: 20rpx;
+  transition: background 0.25s ease;
+}
+
+.today-card.tab-prompt {
+  background: linear-gradient(160deg, #E2ECF3 0%, #F4F1EA 100%);
+  border-color: rgba(124, 157, 178, 0.2);
+}
+
+.today-head {
   margin-bottom: 20rpx;
 }
 
-.daily-head {
-  margin-bottom: 12rpx;
+.today-tabs {
+  gap: 28rpx;
+}
+
+.today-tab {
+  font-size: 26rpx;
+  letter-spacing: 2rpx;
+  color: var(--ink-faint);
+  padding-bottom: 6rpx;
+  border-bottom: 3rpx solid transparent;
+}
+
+.today-tab.active {
+  color: var(--ink);
+  font-weight: 500;
+  border-bottom-color: var(--mist);
 }
 
 .term-pill {
@@ -45,9 +70,20 @@
   color: #5D755A;
 }
 
+.today-swiper {
+  height: 310rpx;
+}
+
+.today-slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
 .daily-quote {
   font-size: 36rpx;
-  line-height: 1.75;
+  line-height: 1.7;
   letter-spacing: 2rpx;
   color: var(--ink);
 }
@@ -56,9 +92,17 @@
   margin-top: 12rpx;
 }
 
+.prompt {
+  font-size: 34rpx;
+  line-height: 1.75;
+  letter-spacing: 2rpx;
+  color: var(--ink);
+  padding-top: 12rpx;
+}
+
 .daily-actions {
-  margin-top: 18rpx;
-  padding-top: 16rpx;
+  margin-top: auto;
+  padding-top: 18rpx;
   border-top: 1rpx solid var(--line);
 }
 
@@ -66,34 +110,21 @@
   padding: 4rpx 0;
 }
 
-.prompt-card {
-  background: linear-gradient(160deg, #DCE9F1 0%, #F4F1EA 100%);
-  padding: 24rpx 30rpx;
-}
-
-.label {
-  letter-spacing: 4rpx;
-}
-
-.prompt {
-  margin-top: 12rpx;
-  font-size: 32rpx;
-  line-height: 1.7;
-  letter-spacing: 2rpx;
-}
-
-.prompt-foot {
-  margin-top: 16rpx;
-}
-
-.echo {
-  margin-top: 24rpx;
+/* 往日回声（紧凑引文卡） */
+.echo-line {
+  margin-top: 20rpx;
+  padding: 20rpx 28rpx;
   border-left: 6rpx solid var(--sun);
 }
 
+.echo-head {
+  margin-bottom: 6rpx;
+}
+
 .echo-text {
-  margin-top: 8rpx;
-  font-size: 30rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: var(--ink);
 }
 
 .list-head {
@@ -105,7 +136,7 @@
 }
 
 .empty {
-  padding: 48rpx 0 24rpx;
+  padding: 80rpx 0 36rpx;
 }
 
 .quick-links {
@@ -207,18 +238,25 @@
   color: var(--seal);
 }
 
+.reply-chip {
+  background: rgba(169, 200, 220, 0.25);
+  color: #547488;
+}
+
 .fab {
-  bottom: 40rpx;
+  z-index: 40;
+  bottom: calc(144rpx + env(safe-area-inset-bottom));
 }
 
 .almanac-banner {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
+  padding: 24rpx 28rpx;
   background: linear-gradient(150deg, #E8F0F6 0%, #F8F3E8 100%);
   border: 1rpx solid rgba(124, 157, 178, 0.2);
 }
 
 .almanac-title {
-  font-size: 32rpx;
+  font-size: 30rpx;
   letter-spacing: 2rpx;
   margin-bottom: 4rpx;
 }

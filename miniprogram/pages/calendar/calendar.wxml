@@ -71,4 +71,5 @@
   </view>
 </view>
 
+<island-tab-bar active="calendar" />
 <lock-screen />

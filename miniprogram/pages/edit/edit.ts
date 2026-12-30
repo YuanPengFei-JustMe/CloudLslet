@@ -1,12 +1,15 @@
 import { CONFIG } from '../../config';
+import { addCapsuleToCalendar } from '../../services/calendarReminder';
+import { clearDraft, loadDraft, NoteDraftCache, saveDraft } from '../../services/draft';
 import { pickEcho } from '../../services/echo';
 import { suppressNextHide } from '../../services/lock';
 import { MOODS, PRESET_TAGS, WEATHERS } from '../../services/meta';
 import { noteRepo } from '../../services/noteRepo';
 import { requestCapsuleReminder } from '../../services/reminder';
 import { blockedMessage, checkText } from '../../services/security';
+import { recordTodayStamp } from '../../services/stamps';
 import { Mood, Weather } from '../../services/types';
-import { pad } from '../../utils/util';
+import { excerpt, formatDate, pad } from '../../utils/util';
 
 const MAX_TAGS = 5;
 
@@ -49,6 +52,12 @@ interface TagView {
   custom: boolean;
 }
 
+interface EditInstance {
+  _draftTimer: number | null;
+  _pendingDraft: NoteDraftCache | null;
+  _saved: boolean;
+}
+
 function buildTagViews(selected: string[]): TagView[] {
   const views: TagView[] = PRESET_TAGS.map((name) => ({
     name,
@@ -66,6 +75,9 @@ function buildTagViews(selected: string[]): TagView[] {
 Page({
   data: {
     id: '',
+    replyToId: '',
+    replyOriginDate: '',
+    replyOriginExcerpt: '',
     prompt: '',
     content: '',
     images: [] as string[],
@@ -87,11 +99,27 @@ Page({
     maxTags: MAX_TAGS,
     quickTpl: 'free' as QuickTplId,
     quickTemplates: QUICK_TEMPLATES,
-    echoModal: null as { title: string; text: string; color: string } | null,
+    draftBanner: false,
+    echoModal: null as {
+      title: string;
+      text: string;
+      color: string;
+      savedId: string;
+      isCapsule: boolean;
+      unlockAt: number;
+      stampedTerm: string;
+      calendarAdded: boolean;
+    } | null,
     saving: false,
   },
 
   onLoad(query: Record<string, string | undefined>) {
+    const self = this as unknown as EditInstance;
+    self._draftTimer = null;
+    self._pendingDraft = null;
+    self._saved = false;
+
+    // 1. 编辑已有小笺
     if (query.id) {
       const note = noteRepo.get(query.id);
       if (note) {
@@ -111,6 +139,21 @@ Page({
       }
     }
 
+    // 2. 拆封回信模式（关联原信 parentId）
+    if (query.replyTo) {
+      const origin = noteRepo.get(query.replyTo);
+      if (origin) {
+        wx.setNavigationBarTitle({ title: '回信给过去的自己' });
+        this.setData({
+          replyToId: origin.id,
+          replyOriginDate: formatDate(origin.createdAt),
+          replyOriginExcerpt: excerpt(origin.content, 60) || '（一封图片慢递）',
+        });
+        return;
+      }
+    }
+
+    // 3. 带参数的快捷入口（今日一问 / 日签摘抄 / 寄慢递）
     const patch: Record<string, unknown> = {};
     if (query.prompt) {
       try {
@@ -140,17 +183,105 @@ Page({
       patch.isCapsule = true;
       wx.setNavigationBarTitle({ title: '云屿慢递' });
     }
+
     if (Object.keys(patch).length) {
       this.setData(patch);
+      return;
     }
+
+    // 4. 空白新建：若存在未写完的草稿，提示继续或丢弃
+    const draft = loadDraft();
+    if (draft) {
+      self._pendingDraft = draft;
+      this.setData({ draftBanner: true });
+    }
+  },
+
+  onHide() {
+    this.flushDraft();
+  },
+
+  onUnload() {
+    this.flushDraft();
+  },
+
+  canPersistDraft(): boolean {
+    const self = this as unknown as EditInstance;
+    return !this.data.id && !this.data.replyToId && !self._saved && !this.data.draftBanner;
+  },
+
+  scheduleDraftSave() {
+    if (!this.canPersistDraft()) return;
+    const self = this as unknown as EditInstance;
+    if (self._draftTimer) clearTimeout(self._draftTimer);
+    self._draftTimer = setTimeout(() => {
+      self._draftTimer = null;
+      this.flushDraft();
+    }, 800) as unknown as number;
+  },
+
+  flushDraft() {
+    const self = this as unknown as EditInstance;
+    if (self._draftTimer) {
+      clearTimeout(self._draftTimer);
+      self._draftTimer = null;
+    }
+    if (!this.canPersistDraft()) return;
+    saveDraft({
+      content: this.data.content,
+      mood: this.data.mood,
+      weather: this.data.weather,
+      tags: this.data.tags,
+      prompt: this.data.prompt,
+      isCapsule: this.data.isCapsule,
+      unlockDate: this.data.unlockDate,
+      quickTpl: this.data.quickTpl,
+    });
+  },
+
+  onRestoreDraft() {
+    const self = this as unknown as EditInstance;
+    const d = self._pendingDraft;
+    self._pendingDraft = null;
+    if (!d) {
+      this.setData({ draftBanner: false });
+      return;
+    }
+    if (d.isCapsule) {
+      wx.setNavigationBarTitle({ title: '云屿慢递' });
+    }
+    const restoredDate = d.unlockDate || this.data.unlockDate;
+    const preset = CAPSULE_PRESETS.find((p) => addDaysDate(p.days) === restoredDate);
+    this.setData({
+      draftBanner: false,
+      content: d.content,
+      mood: d.mood,
+      weather: d.weather,
+      tags: d.tags,
+      tagViews: buildTagViews(d.tags),
+      prompt: d.prompt,
+      isCapsule: d.isCapsule,
+      unlockDate: restoredDate,
+      activePresetDays: preset ? preset.days : 0,
+      quickTpl: d.quickTpl,
+    });
+  },
+
+  onDiscardDraft() {
+    const self = this as unknown as EditInstance;
+    self._pendingDraft = null;
+    clearDraft();
+    this.setData({ draftBanner: false });
   },
 
   onContentInput(e: WechatMiniprogram.Input) {
     this.setData({ content: e.detail.value });
+    this.scheduleDraftSave();
   },
 
   onClearPrompt() {
     this.setData({ prompt: '' });
+    this.scheduleDraftSave();
   },
 
   onPickQuickTpl(e: WechatMiniprogram.BaseEvent) {
@@ -170,6 +301,7 @@ Page({
         tags: nextTags,
         tagViews: buildTagViews(nextTags),
       });
+      this.scheduleDraftSave();
     };
 
     const trimmed = this.data.content.trim();
@@ -193,8 +325,27 @@ Page({
   onCloseEcho() {
     this.setData({ echoModal: null });
     wx.navigateBack({
-      fail: () => wx.switchTab({ url: '/pages/index/index' }),
+      fail: () => wx.reLaunch({ url: '/pages/index/index' }),
     });
+  },
+
+  onEchoToStudio() {
+    const m = this.data.echoModal;
+    this.setData({ echoModal: null });
+    if (m && m.savedId) {
+      wx.redirectTo({ url: `/pages/studio/studio?id=${m.savedId}` });
+    } else {
+      wx.navigateBack({ fail: () => wx.reLaunch({ url: '/pages/index/index' }) });
+    }
+  },
+
+  async onEchoAddCalendar() {
+    const m = this.data.echoModal;
+    if (!m || !m.unlockAt || m.calendarAdded) return;
+    const ok = await addCapsuleToCalendar(m.unlockAt);
+    if (ok) {
+      this.setData({ 'echoModal.calendarAdded': true });
+    }
   },
 
   noop() {},
@@ -236,11 +387,13 @@ Page({
   onPickMood(e: WechatMiniprogram.BaseEvent) {
     const key = e.currentTarget.dataset.key as Mood;
     this.setData({ mood: this.data.mood === key ? '' : key });
+    this.scheduleDraftSave();
   },
 
   onPickWeather(e: WechatMiniprogram.BaseEvent) {
     const key = e.currentTarget.dataset.key as Weather;
     this.setData({ weather: this.data.weather === key ? '' : key });
+    this.scheduleDraftSave();
   },
 
   onToggleTag(e: WechatMiniprogram.BaseEvent) {
@@ -249,6 +402,7 @@ Page({
     if (tags.indexOf(tag) >= 0) {
       const next = tags.filter((t) => t !== tag);
       this.setData({ tags: next, tagViews: buildTagViews(next) });
+      this.scheduleDraftSave();
       return;
     }
     if (tags.length >= MAX_TAGS) {
@@ -257,6 +411,7 @@ Page({
     }
     const next = [...tags, tag];
     this.setData({ tags: next, tagViews: buildTagViews(next) });
+    this.scheduleDraftSave();
   },
 
   onCustomTagInput(e: WechatMiniprogram.Input) {
@@ -280,12 +435,14 @@ Page({
       tagViews: buildTagViews(next),
       customTag: '',
     });
+    this.scheduleDraftSave();
   },
 
   onToggleCapsule(e: WechatMiniprogram.SwitchChange) {
     const isCapsule = e.detail.value;
     this.setData({ isCapsule });
     wx.setNavigationBarTitle({ title: isCapsule ? '云屿慢递' : '写一笺' });
+    this.scheduleDraftSave();
   },
 
   onPickCapsulePreset(e: WechatMiniprogram.BaseEvent) {
@@ -294,6 +451,7 @@ Page({
       unlockDate: addDaysDate(days),
       activePresetDays: days,
     });
+    this.scheduleDraftSave();
   },
 
   onUnlockDateChange(e: WechatMiniprogram.PickerChange) {
@@ -301,6 +459,7 @@ Page({
       unlockDate: String(e.detail.value),
       activePresetDays: 0,
     });
+    this.scheduleDraftSave();
   },
 
   async onSave() {
@@ -311,7 +470,7 @@ Page({
       return;
     }
 
-    const isCapsule = !this.data.id && this.data.isCapsule;
+    const isCapsule = !this.data.id && !this.data.replyToId && this.data.isCapsule;
     const unlockAt = isCapsule ? parseDateStart(this.data.unlockDate) : undefined;
     if (isCapsule && (!unlockAt || unlockAt <= Date.now())) {
       wx.showToast({ title: '请选择今天之后的解锁日期', icon: 'none' });
@@ -322,7 +481,7 @@ Page({
     wx.showLoading({ title: isCapsule ? '正在火漆封存' : '正在收笺', mask: true });
     try {
       const textToCheck = [content, ...this.data.tags].join(' ').trim();
-      const verdict = await checkText(textToCheck);
+      const verdict = await checkText(textToCheck, 2500);
       if (verdict === 'risky') {
         wx.hideLoading();
         blockedMessage();
@@ -331,6 +490,7 @@ Page({
 
       const saved = noteRepo.save({
         id: this.data.id || undefined,
+        parentId: this.data.replyToId || undefined,
         content,
         images: this.data.images,
         mood: this.data.mood || undefined,
@@ -341,12 +501,33 @@ Page({
         unlockAt,
       });
 
+      const self = this as unknown as EditInstance;
+      self._saved = true;
+      if (self._draftTimer) {
+        clearTimeout(self._draftTimer);
+        self._draftTimer = null;
+      }
+      if (!this.data.id && !this.data.replyToId) {
+        clearDraft();
+      }
+
+      const stamped = !this.data.id ? recordTodayStamp(saved.createdAt) : null;
+
       wx.hideLoading();
       if (isCapsule && unlockAt) {
         await requestCapsuleReminder(saved.id, unlockAt);
       }
       const echo = pickEcho(this.data.mood || undefined, isCapsule);
-      this.setData({ echoModal: echo });
+      this.setData({
+        echoModal: {
+          ...echo,
+          savedId: saved.id,
+          isCapsule,
+          unlockAt: unlockAt || 0,
+          stampedTerm: stamped && stamped.isNew ? stamped.termName : '',
+          calendarAdded: false,
+        },
+      });
     } catch (e) {
       wx.hideLoading();
       const msg = e instanceof Error ? e.message : '保存失败，请重试';

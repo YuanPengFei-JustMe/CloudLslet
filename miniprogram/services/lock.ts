@@ -15,7 +15,17 @@ type Listener = (locked: boolean) => void;
 let unlocked = false;
 let hiddenAt = 0;
 let suppressOnce = false;
+let overlayCount = 0;
 const listeners: Listener[] = [];
+
+/** 遮罩引用计数：切换 verify → setup 时平滑保持状态（lock-screen z-index 950 高于页内 tab-bar） */
+export function acquireLockOverlay(): void {
+  overlayCount += 1;
+}
+
+export function releaseLockOverlay(): void {
+  if (overlayCount > 0) overlayCount -= 1;
+}
 
 function hashPin(pin: string): string {
   const input = SALT + pin;
@@ -105,6 +115,8 @@ export function onAppHide(): void {
 }
 
 export function onAppShow(now = Date.now()): void {
+  // 回到前台后，任何未消耗的“跳过本次上锁”标记都已过期，避免误放宽下一次切后台
+  suppressOnce = false;
   if (isLockEnabled() && hiddenAt > 0 && now - hiddenAt > RELOCK_GRACE_MS) {
     unlocked = false;
     emit();

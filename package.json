@@ -1,6 +1,6 @@
 {
   "name": "yunyu-xiaojian",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "private": true,
   "description": "云屿小笺 - 微信小程序（原生 + TypeScript）",
   "scripts": {

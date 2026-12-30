@@ -1,5 +1,5 @@
 .container {
-  padding-bottom: 80rpx;
+  padding-bottom: calc(156rpx + env(safe-area-inset-bottom));
 }
 
 .cal-card {

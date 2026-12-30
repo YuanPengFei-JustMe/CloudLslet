@@ -14,13 +14,14 @@ interface CloudNoteDoc {
   _id?: string;
   noteId: string;
   content: string;
-  mood?: Mood;
-  weather?: Weather;
+  mood: Mood | null;
+  weather: Weather | null;
   tags: string[];
-  prompt?: string;
+  prompt: string | null;
+  parentId: string | null;
   kind: 'note' | 'capsule';
-  unlockAt?: number;
-  openedAt?: number;
+  unlockAt: number | null;
+  openedAt: number | null;
   createdAt: number;
   updatedAt: number;
   deleted?: boolean;
@@ -49,13 +50,14 @@ function toCloudPayload(n: Note): Omit<CloudNoteDoc, '_id'> {
   return {
     noteId: n.id,
     content: n.content,
-    mood: n.mood,
-    weather: n.weather,
+    mood: n.mood ?? null,
+    weather: n.weather ?? null,
     tags: n.tags,
-    prompt: n.prompt,
+    prompt: n.prompt ?? null,
+    parentId: n.parentId ?? null,
     kind: n.kind,
-    unlockAt: n.unlockAt,
-    openedAt: n.openedAt,
+    unlockAt: n.unlockAt ?? null,
+    openedAt: n.openedAt ?? null,
     createdAt: n.createdAt,
     updatedAt: n.updatedAt,
     deleted: false,
@@ -138,13 +140,14 @@ export async function syncWithCloud(): Promise<SyncSummary> {
       noteRepo.upsertFromCloud({
         id: r.noteId,
         content: r.content || '',
-        mood: r.mood,
-        weather: r.weather,
+        mood: r.mood || undefined,
+        weather: r.weather || undefined,
         tags: Array.isArray(r.tags) ? r.tags : [],
-        prompt: r.prompt,
+        prompt: r.prompt || undefined,
+        parentId: typeof r.parentId === 'string' && r.parentId ? r.parentId : undefined,
         kind: r.kind === 'capsule' ? 'capsule' : 'note',
-        unlockAt: r.unlockAt,
-        openedAt: r.openedAt,
+        unlockAt: typeof r.unlockAt === 'number' ? r.unlockAt : undefined,
+        openedAt: typeof r.openedAt === 'number' ? r.openedAt : undefined,
         createdAt: r.createdAt || r.updatedAt || Date.now(),
         updatedAt: r.updatedAt || Date.now(),
       });

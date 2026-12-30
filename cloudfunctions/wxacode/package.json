@@ -1,0 +1,13 @@
+{
+  "name": "wxacode",
+  "version": "1.0.0",
+  "description": "云屿小笺 - 生成首页公版小程序码（用于节气与每日日签公版海报）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "sax": "1.4.1"
+  },
+  "overrides": {
+    "sax": "1.4.1"
+  }
+}

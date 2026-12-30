@@ -27,6 +27,8 @@ export interface CardOptions {
   fontFamily: string;
   /** 可选配图 */
   photo?: CanvasImageLike | null;
+  /** 可选公版小程序码（仅限公版日签海报使用） */
+  qrCode?: CanvasImageLike | null;
 }
 
 export interface CardLayout {
@@ -191,8 +193,24 @@ export function drawCard(ctx: Ctx2D, o: CardOptions, L: CardLayout): void {
     if (line) ctx.fillText(line, tpl.padX, L.textTop + i * lh + lh / 2);
   });
 
-  // 落款与私印
+  // 落款与私印（若带公版小程序码，则画在左下角与右下角落款呼应）
   if (L.hasFooter) {
+    if (o.qrCode && o.qrCode.width > 0 && o.qrCode.height > 0) {
+      const qrSize = 112;
+      const qx = tpl.padX;
+      const qy = L.footerTop + (SEAL_SIZE - qrSize) / 2;
+      ctx.save();
+      roundRect(ctx, qx - 8, qy - 8, qrSize + 16, qrSize + 16, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fill();
+      ctx.drawImage(o.qrCode, 0, 0, o.qrCode.width, o.qrCode.height, qx, qy, qrSize, qrSize);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = tpl.meta;
+      ctx.font = font(20, o.fontFamily);
+      ctx.fillText('长按登岛', qx + qrSize + 18, qy + qrSize - 18);
+      ctx.restore();
+    }
+
     let right = W - tpl.padX;
     if (o.sealText.trim()) {
       drawSeal(ctx, o.sealText, o.sealStyle, right - SEAL_SIZE, L.footerTop, SEAL_SIZE, o.fontFamily);

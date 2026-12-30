@@ -1,5 +1,7 @@
 .container {
-  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  background: var(--paper);
+  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
 }
 
 .year-tabs {
@@ -50,4 +52,12 @@
 .tip {
   margin-top: 20rpx;
   text-align: center;
+}
+
+.export-wrap {
+  margin-top: 36rpx;
+}
+
+.export-btn {
+  box-shadow: 0 10rpx 28rpx rgba(47, 52, 55, 0.18);
 }

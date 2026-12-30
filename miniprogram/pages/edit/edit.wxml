@@ -1,9 +1,25 @@
 <view class="container edit-container">
   <ambient-pill />
 
-  <!-- 主写笺信纸卡：今日一问眉批 + 快捷模板 + 正文 + 配图一体化 -->
+  <!-- 草稿恢复提示条 -->
+  <view wx:if="{{draftBanner}}" class="draft-bar row between">
+    <text class="small muted">发现上次未写完的草稿</text>
+    <view class="row draft-actions">
+      <text class="small faint draft-link" bindtap="onDiscardDraft">丢弃</text>
+      <text class="small mist draft-link" bindtap="onRestoreDraft">继续写 →</text>
+    </view>
+  </view>
+
+  <!-- 主写笺信纸卡：今日一问眉批 / 回信原信 / 快捷模板 + 正文 + 配图一体化 -->
   <view class="card paper-card">
-    <view wx:if="{{!id && !prompt && !isCapsule}}" class="tpl-pills row">
+    <view wx:if="{{replyToId}}" class="prompt-strip reply-strip">
+      <view class="row between prompt-strip-head">
+        <text class="reply-tag">回信给 {{replyOriginDate}} 的自己</text>
+      </view>
+      <view class="serif prompt-text">{{replyOriginExcerpt}}</view>
+    </view>
+
+    <view wx:if="{{!id && !prompt && !isCapsule && !replyToId}}" class="tpl-pills row">
       <view
         wx:for="{{quickTemplates}}"
         wx:key="id"
@@ -23,7 +39,7 @@
 
     <textarea
       class="editor edit-area serif"
-      placeholder="{{isCapsule ? '写给未来的自己……封存后，在解锁日前将盖上火漆。' : '此刻在想些什么？这里没有别人，只写给自己看。'}}"
+      placeholder="{{replyToId ? '写一句给过去的自己的回信……' : (isCapsule ? '写给未来的自己……封存后，在解锁日前将盖上火漆。' : '此刻在想些什么？这里没有别人，只写给自己看。')}}"
       placeholder-class="ph"
       value="{{content}}"
       maxlength="{{maxLen}}"
@@ -116,7 +132,7 @@
   </view>
 
   <!-- 云屿慢递 · 时间胶囊 -->
-  <view wx:if="{{!id}}" class="card capsule-card {{isCapsule ? 'on' : ''}}">
+  <view wx:if="{{!id && !replyToId}}" class="card capsule-card {{isCapsule ? 'on' : ''}}">
     <view class="row between capsule-head">
       <view class="row capsule-left">
         <view class="seal-mini serif {{isCapsule ? 'on' : ''}}">封</view>
@@ -153,21 +169,35 @@
       <view class="small faint seal-hint">封存后将盖上火漆印，到期前不可查看或修改正文。</view>
     </view>
   </view>
-</view>
-
-<view class="bottom-bar edit-bar">
-  <view class="btn save-btn {{isCapsule && !id ? 'seal-btn' : ''}}" hover-class="btn-hover" bindtap="onSave">
-    {{saving ? (isCapsule && !id ? '正在封存…' : '正在收笺…') : (isCapsule && !id ? '盖上火漆 · 封存胶囊' : '收进云屿')}}
+  <view class="save-wrap">
+    <view class="btn save-btn {{isCapsule && !id && !replyToId ? 'seal-btn' : ''}}" hover-class="btn-hover" bindtap="onSave">
+      {{saving ? (isCapsule && !id && !replyToId ? '正在封存…' : '正在收笺…') : (replyToId ? '寄出这封回信' : (isCapsule && !id ? '盖上火漆 · 封存胶囊' : '收进云屿'))}}
+    </view>
   </view>
 </view>
 
-<!-- 云屿回响弹窗（写完小笺后的温柔回应） -->
+<!-- 云屿回响弹窗（写完小笺后的温柔回应 + 直达制笺/日历提醒） -->
 <view wx:if="{{echoModal}}" class="echo-mask" catchtouchmove="noop" bindtap="onCloseEcho">
   <view class="echo-card" catchtap="noop">
     <view class="echo-dot" style="background: {{echoModal.color}}"></view>
     <view class="echo-title small faint">{{echoModal.title}}</view>
+    <view wx:if="{{echoModal.stampedTerm}}" class="stamp-pill small">已点亮今日节气印 · {{echoModal.stampedTerm}}</view>
     <view class="echo-quote serif">{{echoModal.text}}</view>
-    <view class="btn echo-btn" hover-class="btn-hover" bindtap="onCloseEcho">收好回响</view>
+    <view class="echo-actions row between">
+      <view
+        wx:if="{{echoModal.isCapsule}}"
+        class="btn ghost echo-half"
+        hover-class="btn-hover"
+        bindtap="onEchoAddCalendar"
+      >{{echoModal.calendarAdded ? '已加日历' : '加手机日历'}}</view>
+      <view
+        wx:else
+        class="btn ghost echo-half"
+        hover-class="btn-hover"
+        bindtap="onEchoToStudio"
+      >制成信笺</view>
+      <view class="btn echo-half" hover-class="btn-hover" bindtap="onCloseEcho">收好回响</view>
+    </view>
   </view>
 </view>
 

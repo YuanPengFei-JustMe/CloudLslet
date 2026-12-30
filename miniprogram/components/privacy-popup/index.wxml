@@ -6,10 +6,10 @@
     </view>
     <view class="link" bindtap="onOpenContract">阅读《云屿小笺隐私保护指引》</view>
     <view class="actions">
-      <button class="reset btn ghost half" hover-class="btn-hover" bindtap="onDisagree">暂不</button>
+      <button class="reset privacy-btn ghost" hover-class="btn-hover" bindtap="onDisagree">暂不</button>
       <button
         id="{{agreeId}}"
-        class="reset btn half"
+        class="reset privacy-btn primary"
         hover-class="btn-hover"
         open-type="agreePrivacyAuthorization"
         bindagreeprivacyauthorization="onAgree"
